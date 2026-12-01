@@ -83,6 +83,10 @@ fn main() {
                             }
                         });
                     }
+                    // //// Neoffice — our builds show none of upstream's community links (Discord, its source on GitHub, its site), framed
+                    // by a page or opened alone: the stand-alone build is public too (`/assets/suite/craft/pdfcraft/index.html`), and a
+                    // tester found its Home page's Discord card there. Upstream shows them; before, only a hosting page hid them.
+                    app.hide_community = true;
                     // //// Neoffice — `?host=parent`: a same-origin page embedding PdfCraft in an iframe passes files in and
                     // takes saves back over OUR bridge (`host.rs`), not upstream's `craft-web-host` one, which has no
                     // `pdfcraft:saved { name, ok, error }` (a save the page refused would show as stored), nor
@@ -105,8 +109,6 @@ fn main() {
                         app.host_dirty = Some(bridge.dirty_fn());
                         // //// Neoffice — the page hears that a file it sent did not open, and shows its card over the Home page.
                         app.host_open_failed = Some(bridge.open_failed_fn());
-                        // //// Neoffice — a page that frames the editor has its own community: upstream's links are not shown.
-                        app.hide_community = true;
                         // //// Neoffice — and it opens the documents: no Open, Recent or dropped document in the editor.
                         app.host_owns_documents = true;
                         bridge.post_ready();
