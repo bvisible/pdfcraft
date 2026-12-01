@@ -19,6 +19,7 @@ use super::{LANGUAGES, Lang};
 
 mod ar;
 mod bg;
+mod bs;
 mod ca;
 mod ckb;
 mod cs;
@@ -57,6 +58,7 @@ fn table(code: &str) -> Option<&'static [(&'static str, &'static str)]> {
     Some(match code.to_ascii_lowercase().as_str() {
         "ar" => ar::ROWS,
         "bg" => bg::ROWS,
+        "bs" => bs::ROWS,
         "ca" => ca::ROWS,
         "ckb" => ckb::ROWS,
         "cs" => cs::ROWS,
@@ -148,7 +150,7 @@ mod tests {
         }
     }
 
-    /// Our 34 languages all say the same things, with the same `{placeholders}`, and no source twice.
+    /// Our 35 languages all say the same things, with the same `{placeholders}`, and no source twice.
     #[test]
     fn every_language_translates_the_same_sources_and_keeps_their_placeholders() {
         fn holes(s: &str) -> Vec<&str> {

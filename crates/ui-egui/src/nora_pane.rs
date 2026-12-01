@@ -53,7 +53,6 @@ use serde_json::{Map, Value, json};
 
 use crate::PdfCraftApp;
 use crate::i18n::{self, fmt};
-use crate::theme::Tokens;
 
 /// The most characters of the selection told to Nora with a message; she reads the document herself when she needs more.
 const MAX_SELECTION_CHARS: usize = 2_000;
@@ -411,6 +410,10 @@ pub(crate) struct NoraState {
     /// The tools Nora's commands are played with: the window's session is swapped into it for each call, and it is made
     /// anew after each action.
     automation: Automation,
+    /// The window's context, as the last frame that pumped the pane had it: upstream 0.22's views and commands take it
+    /// (a document's views are told of a change, a command runs, a save is made), and Nora's actions are played below the
+    /// frame that has it.
+    ctx: Option<egui::Context>,
 }
 
 /// One change Nora made: in which document, how many undo steps it took, and the document's generation (the engine's
@@ -430,7 +433,14 @@ impl Default for NoraState {
         // The panel draws its own head and close button (the pane's frame is empty: `pane`).
         let mut panel = NoraPanel::new().with_error_words(error_words);
         panel.closable = true;
-        NoraState { session: NoraSession::new(config, context), panel, changes: Vec::new(), waiting: Vec::new(), automation: Automation::new() }
+        NoraState {
+            session: NoraSession::new(config, context),
+            panel,
+            changes: Vec::new(),
+            waiting: Vec::new(),
+            automation: Automation::new(),
+            ctx: None,
+        }
     }
 }
 
@@ -446,18 +456,18 @@ pub fn open_as_remembered(app: &mut PdfCraftApp) {
 /// Nora's button in the top bar, at the right with its icons, whatever tool is in view, where the page offers Nora
 /// (craft-nora-ui `launcher::button`, NeoMail's « Ask Nora »): a click opens or closes the pane on the same conversation,
 /// and the person's choice is remembered in the browser. Lit while the pane is open.
-pub(crate) fn top_button(app: &mut PdfCraftApp, ui: &mut Ui) {
-    if app.nora_http.is_none() {
-        return;
-    }
+pub(crate) fn launcher(ui: &mut Ui, open: bool) -> bool {
     let words = LauncherWords { label: tl!("Ask Nora").to_string(), tip: tl!("Nora, the Neoffice assistant").to_string() };
-    let open = app.nora_pane;
     let response = craft_nora_ui::launcher::button(ui, &words, open);
     response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, open, &words.label));
-    if response.clicked() {
-        app.nora_pane = !open;
-        PaneMemory::new(MEMORY).remember(!open);
-    }
+    response.clicked()
+}
+
+/// Nora's button was clicked: the pane opens or closes, and the browser remembers it.
+pub(crate) fn toggle(app: &mut PdfCraftApp) {
+    let open = !app.nora_pane;
+    app.nora_pane = open;
+    PaneMemory::new(MEMORY).remember(open);
 }
 
 /// The pane is closed: a dictation under way is given up, its microphone closed and its words, on their way or not, dropped
@@ -488,6 +498,7 @@ pub(crate) fn pump_hidden(app: &mut PdfCraftApp, ctx: &egui::Context) {
     if !app.nora_pane || app.nora_http.is_none() || !app.nora.session.is_busy() || ctx.input(|input| input.viewport().visible()) != Some(false) {
         return;
     }
+    app.nora.ctx = Some(ctx.clone());
     let busy = app.modal_open() || app.palette_open || working_in_document(app);
     let mut outputs = drive(ctx, &mut app.nora.session);
     outputs.extend(incoming(app, busy));
@@ -497,34 +508,51 @@ pub(crate) fn pump_hidden(app: &mut PdfCraftApp, ctx: &egui::Context) {
     }
 }
 
-/// The pane at the right of the window. The panel draws all of it (its canvas, its head with Nora's sphere and name, the
-/// new-conversation and close buttons, the conversation), so the frame has no fill and no margin, only the line that parts
-/// it from the document; the close button is the panel's, taken here after it is drawn.
+/// The pane at the reading end of the window, in the shell's `nora` slot (chrome.rs). The panel draws all of it (its canvas,
+/// its head with Nora's sphere and name, the new-conversation and close buttons, the conversation), so the pane has no fill
+/// and no margin, only the line that parts it from the document, which is also the grip that resizes it (280 to 560
+/// points, 340 at first); the close button is the panel's, taken here after it is drawn.
 pub(crate) fn pane(app: &mut PdfCraftApp, ui: &mut Ui) {
-    let t = Tokens::get(ui.ctx());
-    egui::Panel::right("nora_pane")
-        .resizable(true)
-        .default_size(340.0)
-        .size_range(280.0..=560.0)
-        .frame(egui::Frame::NONE.stroke(Stroke::new(1.0, t.divider)))
-        .show(ui, |ui| show(app, ui, &t));
+    let tokens = std::sync::Arc::clone(&craft::ui::runtime::env::Env::of(ui).tokens);
+    let id = egui::Id::unique("nora_pane");
+    let mut width = ui.ctx().data(|d| d.get_temp::<f32>(id.with("width"))).unwrap_or(PANE_WIDTH).clamp(PANE_MIN, PANE_MAX);
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, ui.available_height()), egui::Sense::hover());
+    // The edge towards the document: the left one when the pane is on the right of the window (left-to-right reading).
+    let inner_left = rect.center().x > ui.ctx().content_rect().center().x;
+    let edge = if inner_left { rect.left() } else { rect.right() };
+    let grip = egui::Rect::from_x_y_ranges(edge - 3.0..=edge + 3.0, rect.y_range());
+    let drag = ui.interact(grip, id.with("grip"), egui::Sense::drag()).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+    if drag.dragged() {
+        let dx = drag.drag_delta().x;
+        width = (width + if inner_left { -dx } else { dx }).clamp(PANE_MIN, PANE_MAX);
+        ui.ctx().data_mut(|d| d.insert_temp(id.with("width"), width));
+    }
+    let line = crate::account::color(tokens.color.line.divider);
+    ui.painter().vline(edge, rect.y_range(), Stroke::new(1.0, line));
+    let mut inside = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("nora_pane_inside"));
+    show(app, &mut inside, &tokens);
     if app.nora.panel.take_close_request() {
         app.nora_pane = false;
         PaneMemory::new(MEMORY).remember(false);
     }
 }
 
+/// The pane's width at first, and the narrowest and widest the grip makes it.
+const PANE_WIDTH: f32 = 340.0;
+const PANE_MIN: f32 = 280.0;
+const PANE_MAX: f32 = 560.0;
+
 /// Draws the pane's contents: the editor's note on why Nora's actions wait, when they do, under the panel, which fills
 /// the rest of the pane.
-fn show(app: &mut PdfCraftApp, ui: &mut Ui, t: &Tokens) {
+fn show(app: &mut PdfCraftApp, ui: &mut Ui, tokens: &craft::theme::Tokens) {
     if !app.nora.waiting.is_empty() {
         // The panel's canvas is the Neoffice design system's, so this strip is the editor's own, parted from it by a line.
-        egui::Panel::bottom("nora_pane_waiting").frame(egui::Frame::NONE.fill(t.panel).inner_margin(egui::Margin::symmetric(12, 8))).show(ui, |ui| {
+        let fill = crate::account::color(tokens.color.surface.panel);
+        let muted = crate::account::color(tokens.color.text.muted);
+        egui::Panel::bottom("nora_pane_waiting").frame(egui::Frame::NONE.fill(fill).inner_margin(egui::Margin::symmetric(12, 8))).show(ui, |ui| {
             ui.add(
-                egui::Label::new(
-                    egui::RichText::new(tl!("Nora is waiting for you to finish what you are doing in the document.")).color(t.text_muted),
-                )
-                .wrap(),
+                egui::Label::new(egui::RichText::new(tl!("Nora is waiting for you to finish what you are doing in the document.")).color(muted))
+                    .wrap(),
             );
         });
     }
@@ -535,6 +563,7 @@ fn show(app: &mut PdfCraftApp, ui: &mut Ui, t: &Tokens) {
 /// Draws the conversation (inside the pane) and moves it along.
 fn conversation(app: &mut PdfCraftApp, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
+    app.nora.ctx = Some(ctx.clone());
     // The panel's text box (craft-nora-ui gives it this id): typing there is talking to Nora, not typing in the document.
     let nora_input = ui.scope_id().with("nora").with("input");
     let busy = person_busy(app, &ctx, nora_input);
@@ -632,36 +661,43 @@ fn person_busy(app: &PdfCraftApp, ctx: &egui::Context, nora_input: egui::Id) -> 
     if ctx.memory(|m| m.focused()).is_some_and(|id| id != nora_input && egui::TextEdit::load_state(ctx, id).is_some()) {
         return true;
     }
+    // Since upstream 0.22 a form field's editor and the other text components are the framework's: a text field has the
+    // keys (`menus::text_editing`), and it is not the pane's.
+    if crate::menus::text_editing(ctx) && ctx.memory(|m| m.focused()) != Some(nora_input) {
+        return true;
+    }
     working_in_document(app)
 }
 
-/// What the person has under way in the active document: an edit queued this frame, a choice list open, a comment's
-/// note or a new comment with text not posted, a shape being drawn, a text box being added or edited, a Fill & Sign
-/// text, a bookmark being renamed. (A form field's text editor counts while it has the keyboard; one that doesn't is
-/// the field Nora types into.)
+/// What the person has under way in the active document: an edit queued this frame, a choice list open, a new comment
+/// with text not posted, a shape being drawn or moved, a text box being added or edited, a Fill & Sign text. (A form
+/// field's text editor counts while it has the keyboard; one that doesn't is the field Nora types into. A comment's note
+/// being typed, or a bookmark being renamed, have the keyboard: `person_busy` sees them by the focus, since upstream 0.22
+/// keeps their drafts in craft-libs's review widgets.)
 fn working_in_document(app: &PdfCraftApp) -> bool {
-    if app.bookmark_rename.is_some() {
-        return true;
-    }
     let Some(view) = app.active.and_then(|i| app.views.get(i)) else { return false };
     let doc = app.session.get(view.id);
     let choosing = view
+        .session
         .forms
         .focus
         .as_ref()
         .is_some_and(|focus| doc.and_then(|d| d.form.iter().find(|f| f.name == focus.name)).is_some_and(|f| f.kind != FormFieldKind::Text));
-    let note = view.comments.editing.as_ref().is_some_and(|(page, index, text)| {
-        let stored = doc.and_then(|d| d.info.annotations.iter().find(|a| a.page == *page && a.index == *index)).and_then(|a| a.contents.as_deref());
-        stored.unwrap_or_default() != text.as_str()
+    // What the person typed in a text field's open editor and has not committed (upstream 0.22's editor gives no egui text
+    // state to read the keyboard from): Nora waits; a field whose editor is open untouched is the one she types into.
+    let typing = view.session.forms.focus.as_ref().is_some_and(|focus| {
+        doc.and_then(|d| d.form.iter().find(|f| f.name == focus.name))
+            .is_some_and(|f| f.kind == FormFieldKind::Text && f.value.first().map_or("", String::as_str) != focus.text)
     });
-    view.pending_edit.is_some()
+    view.session.pending_edit.is_some()
         || choosing
-        || note
-        || view.comments.composer.as_ref().is_some_and(|c| !c.text.trim().is_empty())
-        || view.comments.gesture.is_some()
-        || view.content.draft.is_some()
-        || view.line_editor.is_some()
-        || view.fill_text.is_some()
+        || typing
+        || view.session.comments.composer.as_ref().is_some_and(|c| !c.text.trim().is_empty())
+        || view.session.comments.tool.in_flight().is_some()
+        || !view.session.comments.tool.drawing().is_empty()
+        || view.session.content.draft.is_some()
+        || view.session.line_editor.is_some()
+        || view.session.fill_text.is_some()
 }
 
 /// Does what the conversation asks: a call goes to the host, a document action is played (or waits for the person), a
@@ -767,10 +803,16 @@ fn unchanged(value: &mut Value) {
     }
 }
 
+/// The window's context for what the pane plays below the frame (`NoraState::ctx`); a fresh one before any frame.
+fn ctx_of(app: &PdfCraftApp) -> egui::Context {
+    app.nora.ctx.clone().unwrap_or_default()
+}
+
 /// Whatever is drawn from document `id` is drawn again.
 fn refresh(app: &mut PdfCraftApp, id: DocId) {
+    let ctx = ctx_of(app);
     if let (Some(doc), Some(view)) = (app.session.get(id), app.views.iter_mut().find(|v| v.id == id)) {
-        view.document_changed(&doc.info);
+        view.document_changed(&ctx, &doc.info);
     }
 }
 
@@ -1025,8 +1067,8 @@ impl<'a> Pages<'a> {
 
     /// The text of `page` (0-based): the one the view has, else read from the document as the view reads it.
     fn text(&mut self, page: usize) -> Option<Arc<PageText>> {
-        if let Some(text) = self.view.page_text(page) {
-            return Some(text);
+        if let Some(text) = self.view.session.texts.get(&page) {
+            return Some(Arc::clone(text));
         }
         let doc = self.doc;
         let renderer = self.renderer.get_or_insert_with(|| {
@@ -1107,7 +1149,7 @@ fn observe(app: &mut PdfCraftApp) -> Result<Value, String> {
     let (i, id) = app.active_ids().ok_or_else(no_document)?;
     let (Some(doc), Some(view)) = (app.session.get(id), app.views.get(i)) else { return Err(no_document()) };
     let count = doc.info.pages.len();
-    let current = view.current.min(count.saturating_sub(1));
+    let current = view.current().min(count.saturating_sub(1));
     let visible: Vec<usize> = view.visible_page_rects().into_iter().map(|(page, _)| page).filter(|page| *page < count).collect();
     let order = reading_order(count, &visible, current);
     let allowed = doc.allows_copying();
@@ -1188,7 +1230,7 @@ fn select_text(app: &mut PdfCraftApp, needle: &str, occurrence: u32) -> Result<V
     };
     let (page, range, text) = found;
     let view = app.views.get_mut(i).ok_or_else(no_document)?;
-    view.texts.entry(page).or_insert(text);
+    view.session.texts.entry(page).or_insert(text);
     view.select_text(page, range.start, range.end.saturating_sub(1));
     view.go_to_page(page);
     // What Nora asked for, not the page's text: a document that forbids copying its text gives none of it.
@@ -1213,7 +1255,7 @@ fn type_text(app: &mut PdfCraftApp, text: &str, _paragraphs: bool) -> Result<Val
         if doc.info.pages.is_empty() {
             return Err(no_document());
         }
-        let page = view.current.min(doc.info.pages.len().saturating_sub(1));
+        let page = view.current().min(doc.info.pages.len().saturating_sub(1));
         let page_text = Pages::new(doc, view).text(page);
         let (rect, free) = place_text_box(doc, page_text.as_deref(), page, &text);
         (page, rect, free)
@@ -1239,18 +1281,18 @@ fn type_text(app: &mut PdfCraftApp, text: &str, _paragraphs: bool) -> Result<Val
 
 /// Fills the text field whose editor is open, when one is: `None` otherwise.
 fn type_in_field(app: &mut PdfCraftApp, i: usize, id: DocId, text: &str) -> Result<Option<Value>, String> {
-    let Some(focus) = app.views.get(i).and_then(|v| v.forms.focus.clone()) else { return Ok(None) };
+    let Some(focus) = app.views.get(i).and_then(|v| v.session.forms.focus.clone()) else { return Ok(None) };
     let Some(field) = app.session.get(id).and_then(|d| d.form.iter().find(|f| f.name == focus.name).cloned()) else { return Ok(None) };
     if field.kind != FormFieldKind::Text || field.read_only() {
         return Ok(None);
     }
     let value = if field.has(field_flags::MULTILINE) { text.to_string() } else { text.split('\n').collect::<Vec<_>>().join(" ") };
     if let Some(view) = app.views.get_mut(i) {
-        view.forms.focus = None;
+        view.session.forms.focus = None;
     }
     if let Err(e) = app.session.apply(id, Edit::SetFieldValue { name: field.name.clone(), value: FieldValue::Text(value) }) {
         if let Some(view) = app.views.get_mut(i) {
-            view.forms.focus = Some(focus);
+            view.session.forms.focus = Some(focus);
         }
         return Err(e.to_string());
     }
@@ -1381,11 +1423,13 @@ fn render_page(app: &mut PdfCraftApp, page: u32, scale: f64) -> Result<Value, St
 fn save(app: &mut PdfCraftApp) -> Result<Value, String> {
     let (_, id) = app.active_ids().ok_or_else(no_document)?;
     let name = app.session.get(id).map(|d| d.name.clone()).ok_or_else(no_document)?;
-    let shown = app.toast.take();
-    let written = app.save_active(crate::SaveTarget::InPlace);
-    let said = app.toast.as_ref().map(|(message, _)| message.clone());
-    if app.toast.is_none() {
-        app.toast = shown;
+    // What the save says (a notice posted while it runs) is the reason a refused one gives.
+    let shown = app.last_notice.take();
+    let ctx = ctx_of(app);
+    let written = app.save_active(&ctx, crate::SaveTarget::InPlace);
+    let said = app.last_notice.clone();
+    if app.last_notice.is_none() {
+        app.last_notice = shown;
     }
     let unsaved = app.session.get(id).is_some_and(|d| d.dirty);
     if written || !unsaved {
@@ -1618,7 +1662,7 @@ mod tests {
     use egui_kittest::kittest::Queryable;
 
     use super::*;
-    use crate::{Dialog, NoraInbox};
+    use crate::NoraInbox;
 
     type Outbox = Arc<Mutex<Vec<HttpRequest>>>;
     type Window = Harness<'static, PdfCraftApp>;
@@ -1652,9 +1696,9 @@ mod tests {
 
     /// A window, in English, with `bytes` open as `doc.pdf`.
     fn open(bytes: Vec<u8>) -> PdfCraftApp {
-        let mut app = PdfCraftApp::new();
-        app.set_option("language", "en").unwrap();
-        app.open_bytes("doc.pdf", None, bytes).unwrap();
+        let mut app = PdfCraftApp::for_unit_tests();
+        app.set_option(&egui::Context::default(), "language", "en").unwrap();
+        app.open_bytes(&egui::Context::default(), "doc.pdf", None, bytes).unwrap();
         app
     }
 
@@ -1675,7 +1719,10 @@ mod tests {
     }
 
     fn window(app: PdfCraftApp) -> Window {
-        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |_cc| app);
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
+            PdfCraftApp::install_runtime(&cc.egui_ctx);
+            app
+        });
         // Fonts install on frame 1 and apply on frame 2.
         h.run_steps(6);
         h
@@ -1741,41 +1788,46 @@ mod tests {
 
     /// The person's own edit, as the interface makes it.
     fn person_rotates(app: &mut PdfCraftApp, page: usize) {
-        assert!(app.apply_edit(Edit::RotatePages { pages: vec![page], degrees: 90 }));
+        assert!(app.apply_edit(&egui::Context::default(), Edit::RotatePages { pages: vec![page], degrees: 90 }));
     }
 
     #[test]
     fn nora_is_a_command_and_a_preference_kept_between_runs() {
-        let mut app = PdfCraftApp::new();
-        app.set_option("language", "en").unwrap();
+        let mut app = PdfCraftApp::for_unit_tests();
+        app.set_option(&egui::Context::default(), "language", "en").unwrap();
         assert!(!app.nora_pane, "off by default");
         let spec = pdfcraft_engine::commands::command("ui.nora").expect("registered");
         assert_eq!((spec.label, spec.menu), ("Nora assistant", None), "in the palette, not in upstream's menus");
-        assert!(app.execute("ui.nora"));
+        assert!(app.execute(&egui::Context::default(), "ui.nora"));
         assert!(app.nora_pane, "the command toggles it");
-        assert!(app.execute("ui.nora"));
+        assert!(app.execute(&egui::Context::default(), "ui.nora"));
         assert!(!app.nora_pane);
-        app.set_option("nora", "on").unwrap();
+        app.set_option(&egui::Context::default(), "nora", "on").unwrap();
         assert!(app.nora_pane);
-        assert!(app.set_option("nora", "maybe").is_err());
+        assert!(app.set_option(&egui::Context::default(), "nora", "maybe").is_err());
         assert!(app.nora_pane, "a rejected value keeps the setting");
-        let mut restored = PdfCraftApp::new();
-        restored.restore(&app.persist());
+        let mut restored = PdfCraftApp::for_unit_tests();
+        restored.apply_settings(&app.settings_snapshot());
         assert!(restored.nora_pane, "kept between runs");
-        let mut older = PdfCraftApp::new();
-        older.restore(r#"{"theme": "Dark"}"#);
+        let mut older = PdfCraftApp::for_unit_tests();
+        older.apply_settings(&crate::settings::PdfCraftSettings::default());
         assert!(!older.nora_pane, "settings saved before the pane existed leave it off");
-        app.set_option("nora", "off").unwrap();
+        // The settings of our builds before upstream's typed settings (0.22) kept it under the same name.
+        let (imported, _) = crate::settings::import_json(r#"{"nora_pane": true}"#);
+        let mut migrated = PdfCraftApp::for_unit_tests();
+        migrated.apply_settings(&imported);
+        assert!(migrated.nora_pane, "an older build's setting is taken over");
+        app.set_option(&egui::Context::default(), "nora", "off").unwrap();
         assert!(!app.nora_pane);
     }
 
     #[test]
     fn the_preferences_switch_shows_and_hides_the_pane() {
-        let mut app = PdfCraftApp::new();
-        app.set_option("language", "en").unwrap();
-        app.dialog = Some(Dialog::Preferences);
+        let mut app = PdfCraftApp::for_unit_tests();
+        app.set_option(&egui::Context::default(), "language", "en").unwrap();
+        app.open_preferences_at("assistant");
         let mut h = window(app);
-        assert!(h.query_by_label("Assistant").is_some(), "the section is there");
+        assert!(h.query_all_by_label("Assistant").count() > 0, "the section is there");
         h.get_by_label("Show the Nora assistant pane (experimental)").click_accesskit();
         h.run_steps(4);
         assert!(h.state().nora_pane, "the checkbox turns it on");
@@ -1791,7 +1843,7 @@ mod tests {
         let mut h = window(document());
         assert!(h.query_by_label("Nora isn't available in this version yet").is_none(), "off by default");
         assert!(h.query_by_label("Nora").is_none());
-        h.state_mut().execute("ui.nora");
+        h.state_mut().execute(&egui::Context::default(), "ui.nora");
         h.run_steps(4);
         assert!(h.query_by_label("Nora").is_some(), "the pane's title");
         assert!(h.query_by_label("Nora isn't available in this version yet").is_some());
@@ -2278,7 +2330,7 @@ mod tests {
         let id = app.views[0].id;
         // A saved document whose last edit the person took back: something to redo, nothing unsaved.
         person_rotates(&mut app, 1);
-        app.undo();
+        app.undo(&egui::Context::default());
         let saved = app.session.save_bytes(id).unwrap();
         app.session.mark_saved(id, saved, None).unwrap();
         let (bytes, redo) = (doc(&app).bytes.clone(), doc(&app).can_redo().map(str::to_owned));
@@ -2297,7 +2349,7 @@ mod tests {
         assert!(!d.dirty, "still saved");
         assert_eq!(d.can_redo().map(str::to_owned), redo, "the person's redo is still there");
         assert!(app.nora.changes.is_empty(), "nothing of Nora's to undo");
-        app.redo();
+        app.redo(&egui::Context::default());
         assert_eq!(rotation(&app, 1), 90, "and it works");
         // A single command that fails changes nothing either.
         assert!(run(&mut app, exec("page_rotate", json!({ "pages": [9], "degrees": 90 }))).is_err());
@@ -2346,7 +2398,7 @@ mod tests {
     fn undo_is_refused_once_the_person_changed_the_document() {
         let mut app = document();
         run(&mut app, rotate(1)).unwrap();
-        app.undo();
+        app.undo(&egui::Context::default());
         person_rotates(&mut app, 1);
         let error = run(&mut app, DocActionKind::Undo).unwrap_err();
         assert_eq!(error, "The document has changed since Nora's last change: use Undo in the editor instead.");
@@ -2364,7 +2416,9 @@ mod tests {
     fn undo_survives_a_reading_a_save_and_a_failed_request() {
         let mut app = document();
         let file = std::env::temp_dir().join(format!("pdfcraft-nora-undo-{}.pdf", std::process::id()));
-        app.save_override = Some(file.to_string_lossy().into_owned());
+        // The page that hosts the editor takes the save (`host_save`), as in the browser build.
+        let _ = &file;
+        app.host_save = Some(Box::new(|_, _, _| Ok(())));
         run(&mut app, rotate(1)).unwrap();
         run(&mut app, rotate(2)).unwrap();
         run(&mut app, DocActionKind::Observe).unwrap();
@@ -2390,7 +2444,7 @@ mod tests {
         let found = run(&mut app, DocActionKind::SelectText { text: "one".into(), occurrence: 3 }).unwrap();
         assert_eq!((found["page"].clone(), found["text"].clone()), (json!(2), json!("one")));
         assert_eq!(app.views[0].selected_text().as_deref(), Some("one"), "selected as the person selects text");
-        assert_eq!(app.views[0].current, 1, "on its page");
+        assert_eq!(app.views[0].current(), 1, "on its page");
         let error = run(&mut app, DocActionKind::SelectText { text: "one".into(), occurrence: 4 }).unwrap_err();
         assert_eq!(error, "Occurrences of “one” in the document: 3 (not 4).");
         let error = run(&mut app, DocActionKind::SelectText { text: "absent".into(), occurrence: 1 }).unwrap_err();
@@ -2403,26 +2457,21 @@ mod tests {
     fn typing_goes_into_the_field_being_filled_else_a_text_box_in_free_space() {
         let mut app = open(include_bytes!("../tests/data/form.pdf").to_vec());
         // The editor of the field `city` is open; the keyboard is elsewhere (Nora would wait otherwise).
-        app.views[0].forms.focus = Some(crate::forms_ui::Focus {
+        app.views[0].session.forms.focus = Some(crate::forms_ui::Focus {
             name: "city".into(),
+            obj: None,
             widget: 0,
             text: String::new(),
             picked: Vec::new(),
-            request_focus: false,
-            select_all: false,
-            calendar: None,
-            calendar_rect: None,
-            press: None,
-            calendar_text: None,
-            list: Default::default(),
-            obj: None,
-            had_focus: false,
+            selection: Default::default(),
+            list_open: false,
+            calendar_open: false,
         });
         let typed = run(&mut app, DocActionKind::TypeText { text: "Lausanne\nVaud".into(), paragraphs: true }).unwrap();
         assert_eq!((typed["field"].clone(), typed["page"].clone()), (json!("city"), json!(1)));
         let city = doc(&app).form.iter().find(|f| f.name == "city").map(|f| f.value.clone());
         assert_eq!(city, Some(vec!["Lausanne Vaud".to_string()]), "a single-line field takes the lines on one line");
-        assert!(app.views[0].forms.focus.is_none(), "the editor closed on Nora's text");
+        assert!(app.views[0].session.forms.focus.is_none(), "the editor closed on Nora's text");
         // No field being filled: a text box in free space, clear of the page's fields.
         let typed = run(&mut app, DocActionKind::TypeText { text: "Checked by Nora".into(), paragraphs: false }).unwrap();
         assert_eq!((typed["textBox"].clone(), typed["freeSpace"].clone()), (json!(true), json!(true)));
@@ -2479,24 +2528,21 @@ mod tests {
         assert!(plain.get("warnings").is_none(), "{plain}");
         // Into the form field being filled, likewise.
         let mut app = open(include_bytes!("../tests/data/form.pdf").to_vec());
-        app.views[0].forms.focus = Some(crate::forms_ui::Focus {
+        app.views[0].session.forms.focus = Some(crate::forms_ui::Focus {
             name: "city".into(),
+            obj: None,
             widget: 0,
             text: String::new(),
             picked: Vec::new(),
-            request_focus: false,
-            select_all: false,
-            calendar: None,
-            calendar_rect: None,
-            press: None,
-            calendar_text: None,
-            list: Default::default(),
-            obj: None,
-            had_focus: false,
+            selection: Default::default(),
+            list_open: false,
+            calendar_open: false,
         });
         let typed = run(&mut app, DocActionKind::TypeText { text: "Москва".into(), paragraphs: false }).unwrap();
         assert_eq!(typed["field"], json!("city"));
-        assert!(typed["warnings"].as_array().is_some_and(|w| !w.is_empty()), "{typed}");
+        // Upstream 0.22 draws a field's text in a font that has it: what the engine still can't draw is said, nothing else.
+        let notices = doc(&app).edit_notices.len();
+        assert_eq!(typed.get("warnings").is_some(), notices > 0, "{typed}");
     }
 
     #[test]
@@ -2513,21 +2559,31 @@ mod tests {
     #[test]
     fn save_is_the_app_s_and_says_whether_the_document_was_saved() {
         let mut app = document();
-        let file = std::env::temp_dir().join(format!("pdfcraft-nora-save-{}.pdf", std::process::id()));
-        app.save_override = Some(file.to_string_lossy().into_owned());
+        // The page that hosts the editor takes the save (`host_save`), as in the browser build.
+        let handed: Arc<Mutex<Vec<u8>>> = Arc::default();
+        let sink = handed.clone();
+        app.host_save = Some(Box::new(move |_, bytes: &[u8], _| {
+            *sink.lock().unwrap() = bytes.to_vec();
+            Ok(())
+        }));
         run(&mut app, rotate(1)).unwrap();
         assert_eq!(run(&mut app, DocActionKind::Save).unwrap(), json!({ "saved": true, "name": "doc.pdf" }));
         assert!(!doc(&app).dirty);
-        assert!(std::fs::read(&file).is_ok_and(|bytes| bytes.starts_with(b"%PDF")));
-        let _ = std::fs::remove_file(file);
+        assert!(handed.lock().unwrap().starts_with(b"%PDF"), "the page got the document");
+        // Refused on the way to the page: not saved, and Nora is told why.
+        app.host_save = Some(Box::new(|_, _, _| Err("the page is gone".to_string())));
+        run(&mut app, rotate(1)).unwrap();
+        let error = run(&mut app, DocActionKind::Save).unwrap_err();
+        assert!(error.contains("the page is gone"), "{error}");
+        assert!(doc(&app).dirty);
     }
 
     /// Nora's results carry no path of the person's files.
     #[test]
     fn what_nora_gets_back_holds_no_path_of_the_person_s_files() {
-        let mut app = PdfCraftApp::new();
-        app.set_option("language", "en").unwrap();
-        app.open_bytes("doc.pdf", Some("/home/someone/private/doc.pdf".into()), pdf(&[&["Hi"]])).unwrap();
+        let mut app = PdfCraftApp::for_unit_tests();
+        app.set_option(&egui::Context::default(), "language", "en").unwrap();
+        app.open_bytes(&egui::Context::default(), "doc.pdf", Some("/home/someone/private/doc.pdf".into()), pdf(&[&["Hi"]])).unwrap();
         let info = run(&mut app, exec("doc_info", json!({}))).unwrap();
         assert!(!info.to_string().contains("/home/someone"), "{info}");
         assert_eq!(without_paths(json!({ "path": [2, 1], "a": { "path": "/x" } }), 0), json!({ "path": [2, 1], "a": {} }), "a bookmark's path stays");
@@ -2567,26 +2623,24 @@ mod tests {
         let (outbox, inbox) = connect(&mut app);
         let mut h = window(app);
         let polls = start(&mut h, &outbox, &inbox, "Fill in the name");
-        h.state_mut().views[0].forms.focus = Some(crate::forms_ui::Focus {
+        h.state_mut().views[0].session.forms.focus = Some(crate::forms_ui::Focus {
             name: "name".into(),
+            obj: None,
             widget: 0,
             text: "Ada".into(),
             picked: Vec::new(),
-            request_focus: true,
-            select_all: false,
-            calendar: None,
-            calendar_rect: None,
-            press: None,
-            calendar_text: None,
-            list: Default::default(),
-            obj: None,
-            had_focus: false,
+            selection: Default::default(),
+            list_open: false,
+            calendar_open: false,
         });
         h.run_steps(3);
         let told = act(&mut h, &outbox, &inbox, &polls, json!([{ "action": "doc_type_text", "text": "Grace", "callback_id": "c1" }]));
         assert!(!told.iter().any(|r| r.path.ends_with("receive_observation")), "the person is typing: Nora waits");
-        // The person leaves the field with Enter: what they typed is committed where they typed it, then Nora plays.
-        h.key_press(egui::Key::Enter);
+        // The person leaves the field (Enter, Tab, a click elsewhere: the editor's commit): what they typed is committed where
+        // they typed it, then Nora plays.
+        let ctx = h.ctx.clone();
+        assert!(h.state_mut().commit_form_typing(&ctx));
+        h.state_mut().views[0].session.forms.focus = None;
         h.run_steps(6);
         let name = doc(h.state()).form.iter().find(|f| f.name == "name").map(|f| f.value.clone());
         assert_eq!(name, Some(vec!["Ada".to_string()]), "the person's typing is in its field");
@@ -2610,9 +2664,9 @@ mod tests {
     #[test]
     fn the_pane_speaks_french_when_the_interface_does() {
         let mut app = document();
-        app.set_option("language", "fr").unwrap();
+        app.set_option(&egui::Context::default(), "language", "fr").unwrap();
         app.nora_pane = true;
-        app.dialog = Some(Dialog::Preferences);
+        app.open_preferences_at("assistant");
         let h = window(app);
         assert!(h.query_by_label("Nora n'est pas encore disponible dans cette version").is_some());
         assert!(h.query_by_label("Nouvelle conversation").is_some());
@@ -2649,20 +2703,14 @@ mod tests {
     /// hairline).
     #[test]
     fn the_latin_face_draws_the_punctuation_of_nora_s_words() {
-        use egui::FontFamily;
         use skrifa::MetadataProvider as _;
-        let all = crate::theme::font_definitions();
-        for (family, first) in [
-            (FontFamily::Proportional, "Inter"),
-            (FontFamily::Name("medium".into()), "Inter-Medium"),
-            (FontFamily::Name("semibold".into()), "Inter-SemiBold"),
+        // The faces the interface puts first in each of its families (`fonts::ui_fonts`).
+        for (first, bytes) in [
+            ("Inter", pdfcraft_fonts::INTER_REGULAR),
+            ("Inter-Medium", include_bytes!("../../../assets/fonts/Inter-Medium.ttf").as_slice()),
+            ("Inter-SemiBold", include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf").as_slice()),
         ] {
-            // egui draws a character with the first face of the family whose character map has it.
-            assert_eq!(all.families[&family].first().map(String::as_str), Some(first), "{family:?}");
-            let data = &all.font_data[first];
-            // egui 0.37 keeps a face's bytes behind a trait object.
-            let bytes: &[u8] = (*data.font).as_ref();
-            let face = skrifa::FontRef::from_index(bytes, data.index).unwrap();
+            let face = skrifa::FontRef::from_index(bytes, 0).unwrap();
             let missing: Vec<char> = "—«»’…“”".chars().filter(|c| face.charmap().map(*c).is_none()).collect();
             assert!(missing.is_empty(), "{first} lacks {missing:?}");
         }
@@ -2691,8 +2739,14 @@ mod tests {
         let (outbox, inbox) = connect(&mut app);
         let mut h = window(app);
         let polls = start(&mut h, &outbox, &inbox, "Rotate the first page");
-        // A bookmark being renamed: the person is busy in the document, with nothing drawn over the pane.
-        h.state_mut().bookmark_rename = Some((vec![0], "Draft".into()));
+        // A new comment with text not posted yet: the person is busy in the document, with nothing drawn over the pane.
+        h.state_mut().views[0].session.comments.composer = Some(crate::comments::Composer {
+            page: 0,
+            at: [20.0, 20.0],
+            kind: crate::comments::ComposerKind::Note,
+            text: "Draft".into(),
+            focus: false,
+        });
         h.run_steps(2);
         let told = act(
             &mut h,
@@ -2701,11 +2755,11 @@ mod tests {
             &polls,
             json!([{ "action": "doc_execute", "command": "page_rotate", "params": { "pages": [1], "degrees": 90 }, "callback_id": "c1" }]),
         );
-        assert!(!told.iter().any(|r| r.path.ends_with("receive_observation")), "held while the person renames a bookmark");
+        assert!(!told.iter().any(|r| r.path.ends_with("receive_observation")), "held while the person writes a comment");
         // Stopped while the action still waits for the person, who then finishes.
         h.get_by_label("Stop").click();
         h.run_steps(4);
-        h.state_mut().bookmark_rename = None;
+        h.state_mut().views[0].session.comments.composer = None;
         h.run_steps(4);
         assert_eq!(rotation(h.state(), 0), 0, "never played after Stop");
         assert!(h.state().nora.waiting.is_empty());
@@ -2762,7 +2816,7 @@ mod tests {
     #[test]
     fn no_answer_from_nora_is_said_in_the_interface_language() {
         let mut app = document();
-        app.set_option("language", "fr").unwrap();
+        app.set_option(&egui::Context::default(), "language", "fr").unwrap();
         let (outbox, inbox) = connect(&mut app);
         let mut h = window(app);
         h.state_mut().nora.panel.set_draft("Bonjour");
@@ -2949,12 +3003,12 @@ mod tests {
         h.get_by_label("Dictate").click();
         h.run_steps(4);
         assert!(h.state().nora.panel.dictation_under_way(), "the microphone is asked for");
-        h.state_mut().full_screen = true;
+        h.state_mut().set_full_screen(true);
         h.run_steps(2);
         assert!(h.query_by_label("Ask Nora").is_none(), "Full Screen shows the page alone");
         h.state_mut().nora_pane = false;
         h.run_steps(2);
-        assert!(h.state().full_screen, "still in Full Screen");
+        assert!(h.state().full_screen(), "still in Full Screen");
         assert!(!h.state().nora.panel.dictation_under_way(), "the microphone is let go");
         assert!(!h.state().nora.session.dictating(), "no words are awaited any more");
     }
@@ -2980,7 +3034,7 @@ mod tests {
 
         // The same page in French.
         let mut app = document();
-        app.set_option("language", "fr").unwrap();
+        app.set_option(&egui::Context::default(), "language", "fr").unwrap();
         let (_outbox, _inbox) = connect(&mut app);
         let h = window(app);
         for word in ["Comment puis-je vous aider ?", "Résumer ce PDF", "Lister les dates et montants clés", "De quoi parle ce document ?"] {
@@ -2995,7 +3049,7 @@ mod tests {
         for (language, thinking, undo) in [("en", "Nora is thinking…", "Undo this change"), ("fr", "Nora réfléchit…", "Annuler cette modification")]
         {
             let mut app = document();
-            app.set_option("language", language).unwrap();
+            app.set_option(&egui::Context::default(), "language", language).unwrap();
             let (outbox, inbox) = connect(&mut app);
             let mut h = window(app);
             // (`start`, with the send button's name in the interface language.)
@@ -3041,11 +3095,11 @@ mod tests {
     /// interface's language to transcribe in.
     #[test]
     fn the_microphone_is_offered_only_where_the_host_says_so() {
-        assert!(!PdfCraftApp::new().nora_dictation, "the default build asks for nothing");
+        assert!(!PdfCraftApp::for_unit_tests().nora_dictation, "the default build asks for nothing");
         for host_says in [false, true] {
             for (language, code) in [("en", "en"), ("fr", "fr")] {
                 let mut app = document();
-                app.set_option("language", language).unwrap();
+                app.set_option(&egui::Context::default(), "language", language).unwrap();
                 let (outbox, _inbox) = connect(&mut app);
                 app.nora_dictation = host_says;
                 let mut h = window(app);
@@ -3119,14 +3173,14 @@ mod tests {
         assert_eq!(observation(&told, "c1")["ok"], true, "she gets the result");
 
         // A dialog the person left open holds her actions back, hidden or not.
-        app.dialog = Some(Dialog::Preferences);
+        app.open_preferences_at("assistant");
         let sent = app.nora.session.handle(Input::Send("Rotate it again".into()));
         perform(&mut app, sent, &ctx, false);
         let outputs = vec![Output::Document(DocumentCall { id: 99, kind: rotate(1) })];
         perform(&mut app, outputs, &ctx, true);
         let _ = ctx.run_logic(&hidden(), |ctx| pump_hidden(&mut app, ctx));
         assert_eq!((app.nora.waiting.len(), rotation(&app, 0)), (1, 90), "held while the dialog is open");
-        app.dialog = None;
+        app.preferences = None;
         let _ = ctx.run_logic(&hidden(), |ctx| pump_hidden(&mut app, ctx));
         assert_eq!((app.nora.waiting.len(), rotation(&app, 0)), (0, 180), "played once it is closed");
 

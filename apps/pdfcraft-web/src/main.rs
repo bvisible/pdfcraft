@@ -8,6 +8,8 @@
 
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+// PLAN: apps/pdfcraft-web/Cargo.toml needs `craft = { workspace = true, features = ["host", "platform", "ui", "web-host"] }`; the manifest is not in this set's Files table.
+
 // //// Neoffice — added module: the Nora pane's connection (a `fetch` with the page's own session, or the host's own call).
 #[cfg(target_arch = "wasm32")]
 mod nora;
@@ -17,7 +19,9 @@ mod api;
 
 #[cfg(target_arch = "wasm32")]
 fn main() {
-    use pdfcraft_ui_egui::PdfCraftApp;
+    use std::sync::Arc;
+
+    use pdfcraft_ui_egui::{AppServices, PdfCraftApp};
 
     let options = eframe::WebOptions { renderer: eframe::Renderer::Glow, ..Default::default() };
     wasm_bindgen_futures::spawn_local(async move {
@@ -27,11 +31,30 @@ fn main() {
                 canvas,
                 options,
                 Box::new(|cc| {
-                    let mut app = PdfCraftApp::new();
-                    // "printcraft": settings saved under the app's former name, PrintCraft.
-                    if let Some(json) = cc.storage.and_then(|s| s.get_string("pdfcraft").or_else(|| s.get_string("printcraft"))) {
-                        app.restore(&json);
-                    }
+                    // `settings::open()` is a store over `craft::settings::LocalStorageFiles` on wasm32, with the former PrintCraft key migrated.
+                    let settings = pdfcraft_ui_egui::settings::open();
+                    install_runtime(cc, startup_lang(settings.get().behavior.language.as_deref()))?;
+                    let ctx = cc.egui_ctx.clone();
+                    let wake = craft::host::Wake::new(move || ctx.request_repaint());
+                    // Files to open: a `?file=` download, the embedding page's `pdfcraft:open`, a drop.
+                    let (intake, opens) = craft::platform::open::FileIntake::new(wake.clone());
+                    // Picks read the browser's files, holding at most `MAX_OPEN_BYTES` until they are taken; saves go
+                    // through the browser's save picker or download.
+                    let limits = craft::platform::browser_files::PickLimits {
+                        pending_bytes: usize::try_from(host::MAX_OPEN_BYTES).unwrap_or(usize::MAX),
+                        ..craft::platform::browser_files::PickLimits::DEFAULT
+                    };
+                    // //// Neoffice — no `page_saves(craft_web_host::files::page_save)`: this fork keeps its own bridge (`host.rs`),
+                    // whose saves the app hands to the page itself (`host_save`, answered by `pdfcraft:saved`); a write that
+                    // reaches the file service (an export) downloads, as upstream's does without a page.
+                    let files = craft::platform::browser_files::BrowserFiles::new(move || wake.wake()).limits(limits);
+                    let app_host = craft::host::Host::builder(pdfcraft_ui_egui::APP_INFO)
+                        .files(Arc::new(files))
+                        .i18n(pdfcraft_ui_egui::i18n::host_catalogs())
+                        .build();
+                    let mut app = PdfCraftApp::with_host(Arc::new(app_host), AppServices::system(&cc.egui_ctx, intake));
+                    app.apply_settings(&settings.get());
+                    app.attach_settings(settings);
                     // //// Neoffice — a page that asks for Nora (`?nora`, read by name) gets the Nora pane, connected with the
                     // page's own session, and open whatever the settings saved, unless the person closed it on an earlier
                     // visit (remembered in the browser, nora_pane::open_as_remembered); a host that makes the calls itself
@@ -42,33 +65,28 @@ fn main() {
                     }
                     // `?file=<url>` opens a PDF from a URL (same-origin or CORS-enabled).
                     if let Some(url) = query_param("file") {
-                        let inbox = app.startup_inbox.clone();
-                        let failed = app.failed_inbox.clone();
+                        let opens = opens.clone();
                         let ctx = cc.egui_ctx.clone();
                         wasm_bindgen_futures::spawn_local(async move {
                             let name = url.rsplit('/').next().unwrap_or("document.pdf").split('?').next().unwrap_or("document.pdf").to_string();
                             match fetch_bytes(&url).await {
-                                Ok(bytes) => {
-                                    if let Ok(mut q) = inbox.lock() {
-                                        q.push((name, bytes));
-                                    }
-                                }
+                                Ok(bytes) => opens.open_bytes(name, Arc::from(bytes)),
                                 Err(e) => {
                                     eframe::web_sys::console::error_1(&format!("PdfCraft: could not fetch {url}: {e}").into());
                                     // Shown in the app too, not only in the console (#173).
-                                    if let Ok(mut q) = failed.lock() {
-                                        q.push((name, e));
-                                    }
+                                    let text = pdfcraft_ui_egui::i18n::fmt(
+                                        pdfcraft_ui_egui::i18n::t("Couldn't open {name}: {e}"),
+                                        &[("name", &name), ("e", &e)],
+                                    );
+                                    let _ = craft::ui::notices::NoticeCenter::new().post(&ctx, &craft::ui::notices::PostedNotice::new(text), &[]);
                                 }
                             }
-                            ctx.request_repaint();
                         });
                     }
-                    // eframe never raises a close request on a browser reload or tab close, so `guard_quit` never
-                    // prompts; ask the browser to confirm instead while a document has unsaved work or an OCR review is open (#812).
-                    warn_before_unload(app.unsaved_flag.clone());
-                    // `?host=parent`: a same-origin page embedding PdfCraft in an iframe (such
-                    // as the Nextcloud app) passes files in and takes saves back (`host` below).
+                    // //// Neoffice — `?host=parent`: a same-origin page embedding PdfCraft in an iframe passes files in and
+                    // takes saves back over OUR bridge (`host.rs`), not upstream's `craft-web-host` one, which has no
+                    // `pdfcraft:saved { name, ok, error }` (a save the page refused would show as stored), nor
+                    // `data-host="page"`, which no page of ours uses.
                     if query_param("host").as_deref() == Some("parent")
                         && let Some(bridge) = host::Bridge::new()
                     {
@@ -80,8 +98,9 @@ fn main() {
                         if let Some(author) = query_param("author").map(|a| a.trim().to_string()).filter(|a| !a.is_empty()) {
                             app.comment_prefs.author = author.chars().take(200).collect();
                         }
-                        // //// Neoffice — the queue of the parent's refusals (`pdfcraft:saved`) goes along with the startup inbox.
-                        bridge.listen(app.startup_inbox.clone(), app.refused_saves.clone(), cc.egui_ctx.clone());
+                        // //// Neoffice — the parent's files go to the app's intake; its answers to a save (`pdfcraft:saved`) to
+                        // `refused_saves`; the saves themselves to the page (`host_save`).
+                        bridge.listen(opens.clone(), app.refused_saves.clone(), cc.egui_ctx.clone());
                         app.host_save = Some(bridge.save_fn());
                         app.host_dirty = Some(bridge.dirty_fn());
                         // //// Neoffice — the page hears that a file it sent did not open, and shows its card over the Home page.
@@ -101,9 +120,11 @@ fn main() {
                     if query_param("control").is_some() {
                         // //// Neoffice — never in a page that hosts the editor (`host_allows_page_api`): the page's one document is the
                         // host's to open, save and close, and this API runs any command and reads the screen. A hosting page gets no
-                        // `window.pdfcraft`, and `attach_control` leaves the channel unserved there as well (test `host_page_api.rs`).
+                        // `window.pdfcraft`, and `attach_control` leaves the channel unserved there as well (test `tests/it/neoffice_hosting.rs`).
                         if app.host_allows_page_api() {
-                            api::install(app.attach_control(&cc.egui_ctx));
+                            let (requests, receiver) = std::sync::mpsc::channel();
+                            app.attach_control(craft::automation::ControlChannel::new(receiver));
+                            api::install(requests);
                         } else {
                             eframe::web_sys::console::warn_1(&"PdfCraft: ?control is ignored: a page hosts the editor".into());
                         }
@@ -124,18 +145,26 @@ fn main() {
     });
 }
 
+/// The language the interface starts in: the saved preference, else the browser's.
 #[cfg(target_arch = "wasm32")]
-fn warn_before_unload(unsaved: std::sync::Arc<std::sync::atomic::AtomicBool>) {
-    use eframe::wasm_bindgen::{JsCast, closure::Closure};
-    let Some(window) = web_sys::window() else { return };
-    let handler = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
-        if unsaved.load(std::sync::atomic::Ordering::Relaxed) {
-            event.prevent_default();
-        }
-    });
-    if window.add_event_listener_with_callback("beforeunload", handler.as_ref().unchecked_ref()).is_ok() {
-        handler.forget();
-    }
+fn startup_lang(saved: Option<&str>) -> pdfcraft_ui_egui::i18n::Lang {
+    use pdfcraft_ui_egui::i18n::{AUTO, Lang, normalize_pref};
+    Lang::from_pref(saved.and_then(normalize_pref).unwrap_or(AUTO))
+}
+
+/// Installs the framework runtime on eframe's context, with the interface fonts of `lang`. Once
+/// per context, before the app is built. The browser draws the page's frame and opens no OS
+/// windows, so the spec names no frame and no app id.
+#[cfg(target_arch = "wasm32")]
+fn install_runtime(cc: &eframe::CreationContext<'_>, lang: pdfcraft_ui_egui::i18n::Lang) -> Result<(), String> {
+    use craft::host::target::ShellInfo;
+    use craft::ui::InstallSpec;
+    let ctx = cc.egui_ctx.clone();
+    let system = craft::ui::runtime::env::SystemReader::start(move || ctx.request_repaint());
+    let spec = InstallSpec::new(ShellInfo::default(), std::sync::Arc::new(craft::window::system::SystemWindows)).system(system);
+    craft::ui::shell::embed::install(&cc.egui_ctx, spec, &pdfcraft_ui_egui::fonts::ui_fonts(lang))
+        .map(drop)
+        .map_err(|error| format!("the runtime could not be installed: {error}"))
 }
 
 #[cfg(target_arch = "wasm32")]

@@ -4,13 +4,16 @@
 // keeps the bridge it had (the one of 0.17 plus `pdfcraft:saved`), which the pages that host the editor speak, in a file of its own
 // so that an upstream merge, which rewrites `main.rs`, never has to carry it. `main.rs` declares it and calls it where upstream
 // calls its own. Take upstream's back when `craft-web-host` carries `{ name, ok, error }`.
+// Since upstream 0.22 the files the parent sends go to the app's file intake (`craft::platform::open`), as upstream's own
+// bridge hands them, and the open limit (`MAX_OPEN_BYTES`) is checked here, as upstream's bridge checks it.
 
 //! The `postMessage` bridge to a same-origin parent page. Messages are plain objects with a
 //! `type`:
 //!
 //! - `pdfcraft:ready` (to the parent): the app is listening; send files now.
 //! - `pdfcraft:open` (from the parent): `{ name, bytes }`, where `bytes` is an `ArrayBuffer` or
-//!   `Uint8Array` holding a PDF. It opens in a tab, like a `?file=` URL.
+//!   `Uint8Array` holding a PDF. It opens in a tab, like a `?file=` URL; a file over [`MAX_OPEN_BYTES`] is refused
+//!   before it is copied.
 //! - `pdfcraft:save` (to the parent): `{ name, saveAs, bytes }` when the user saves; `bytes` is
 //!   a transferred `ArrayBuffer`. The parent stores the file (and reports its own errors).
 //! - `pdfcraft:saved` (from the parent): `{ name, ok, error }`, sent once the parent has tried to
@@ -25,7 +28,14 @@
 //! Only the parent window on the app's own origin is heard or answered. With a parent on
 //! another origin there is no bridge: the app runs as if unframed and saves download.
 
+use std::sync::Arc;
+
+use craft::platform::open::IntakeSender;
 use eframe::wasm_bindgen::{JsCast, JsValue, closure::Closure};
+
+/// The largest file the parent may hand over to open, checked before it is copied (the app's own readers have their own
+/// limits). Upstream's bridge has the same.
+pub(super) const MAX_OPEN_BYTES: u64 = 512 << 20;
 
 #[derive(Clone)]
 pub struct Bridge {
@@ -83,9 +93,9 @@ impl Bridge {
         })
     }
 
-    /// Hear `pdfcraft:open` from the parent and queue the file like a `?file=` download.
+    /// Hear `pdfcraft:open` from the parent and hand the file to the app's intake, like a `?file=` download.
     // //// Neoffice — also hears `pdfcraft:saved`: `refused` takes the parent's `ok: false` answers to a save.
-    pub fn listen(&self, inbox: pdfcraft_ui_egui::Inbox, refused: pdfcraft_ui_egui::RefusedSaves, ctx: egui::Context) {
+    pub fn listen(&self, opens: IntakeSender, refused: pdfcraft_ui_egui::RefusedSaves, ctx: egui::Context) {
         let parent = self.parent.clone();
         let origin = self.origin.clone();
         let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |event: web_sys::MessageEvent| {
@@ -108,17 +118,23 @@ impl Bridge {
             }
             let name = string(&data, "name").filter(|n| !n.trim().is_empty()).unwrap_or_else(|| "document.pdf".to_string());
             let Ok(bytes) = js_sys::Reflect::get(&data, &JsValue::from_str("bytes")) else { return };
-            let bytes = if let Some(array) = bytes.dyn_ref::<js_sys::Uint8Array>() {
-                array.to_vec()
+            let view = if let Some(array) = bytes.dyn_ref::<js_sys::Uint8Array>() {
+                array.clone()
             } else if bytes.is_instance_of::<js_sys::ArrayBuffer>() {
-                js_sys::Uint8Array::new(&bytes).to_vec()
+                js_sys::Uint8Array::new(&bytes)
             } else {
                 return;
             };
-            if let Ok(mut q) = inbox.lock() {
-                q.push((name, bytes));
+            // A file from the parent is untrusted input: refuse an oversized one before copying it into the app's memory.
+            if f64::from(view.length()) > MAX_OPEN_BYTES as f64 {
+                eframe::web_sys::console::warn_1(
+                    &format!("PdfCraft: host file is {} bytes, over the {} MiB host open limit; not opened", view.length(), MAX_OPEN_BYTES >> 20)
+                        .into(),
+                );
+                return;
             }
-            ctx.request_repaint();
+            // The intake wakes the app.
+            opens.open_bytes(name, Arc::from(view.to_vec()));
         });
         if self.window.add_event_listener_with_callback("message", on_message.as_ref().unchecked_ref()).is_ok() {
             // The listener lives as long as the page.

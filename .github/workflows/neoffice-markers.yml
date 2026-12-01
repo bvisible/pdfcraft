@@ -27,12 +27,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      # The base is the common ancestor with upstream's `main`, or the newest upstream release tag this branch has merged when it
+      # descends from that ancestor: upstream cuts its tags off `main` (a release branch with its own fixes, merged back into `main`
+      # later or not at all), so after merging a tag the ancestor with `main` would count the release branch's own commits
+      # (93 of them for v0.23.1) as this fork's changes.
       - name: Find the common ancestor with upstream
         run: |
           set -euo pipefail
           git remote add upstream "https://github.com/storytold/${GITHUB_REPOSITORY#*/}.git"
           git fetch --no-tags upstream main
-          echo "BASE=$(git merge-base HEAD upstream/main)" >> "$GITHUB_ENV"
+          git fetch --no-tags upstream "+refs/tags/v*:refs/tags/upstream/v*"
+          base=$(git merge-base HEAD upstream/main)
+          for tag in $(git tag -l 'upstream/v*' --merged HEAD); do
+            if git merge-base --is-ancestor "$base" "$tag"; then base=$(git rev-parse "$tag^{commit}"); fi
+          done
+          echo "base: $base"
+          echo "BASE=$base" >> "$GITHUB_ENV"
       - name: Fetch the marker checker (pinned)
         run: |
           set -euo pipefail

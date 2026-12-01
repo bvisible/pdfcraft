@@ -11,8 +11,10 @@ workspace = true
 
 [dependencies]
 pdfcraft-ui-egui = { workspace = true }
+# The framework, through its facade (contract head), with the UI runtime the canvas is installed with.
+craft = { workspace = true, features = ["automation", "platform-browser", "ui", "window"] }
 # The page command API (storytold/craft-libs#413): window.pdfcraft over the UI control channel.
-craft-web-api = { git = "https://github.com/storytold/craft-libs", rev = "fd5e2feff6ea25bed371a99cc732b3968d621505", version = "0.1.0" }
+craft-web-api = { git = "https://github.com/storytold/craft-libs", rev = "c07d46d7d62e9fd1ca191501cdd93d9bed3d14ae", version = "0.1.0" }
 # //// Neoffice — upstream's host bridge (`craft-web-host`, since 0.19) is not used: this fork keeps its own `?host=parent` bridge in
 # `src/host.rs`, because the answer to a save (`pdfcraft:saved { name, ok, error }`) is ours and the crate's bridge drops it (its
 # `saved` needs an `id`), which would show a refused save as stored. Take it back when the crate carries that answer.

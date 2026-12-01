@@ -10,14 +10,34 @@ At the next upstream merge, `grep -rn "////"` in the source plus this file give 
 picture of what is ours and why.
 
 - **Upstream**: `storytold/pdfcraft`, branch `main`.
-- **Base of the divergence**: `b503b2e6` (`b503b2e62dfeec5598f344e4e287d9c9cbdb34fa`), the tag `v0.21.1`, merged on 2026-11-12 (in two steps,
-  after the tag `v0.19.0`, `8c572792`, the same day). Before: `7d78f3e1`, the tag `v0.17.0`, merged on 2026-11-02 (after the tag `v0.14.0`,
+- **Base of the divergence**: `b4ac3696` (`b4ac369611fa8433b657615135f913b1e7952cbd`), the tag `v0.23.1`, merged on 2026-12-01 (1,069
+  commits after `v0.21.1`, merges aside; its common ancestor with upstream's `main` is `34fdd242`). Before: `b503b2e6`, the tag `v0.21.1`,
+  merged on 2026-11-12 (in two steps, after the tag `v0.19.0`, `8c572792`, the same day), then `7d78f3e1`, the tag `v0.17.0`, merged on 2026-11-02 (after the tag `v0.14.0`,
   `5a78b223`), and `53199fb4`, the tag `v0.13.0`, on 2026-10-24. `version-15` was cut on 2026-10-13 at the tag `v0.7.1` (`7163ba3d`).
   Move it at each upstream merge. The check works it out itself (the common ancestor with upstream's `main`), so this line is for the
   reader. **Upstream's tags since 0.18 are cut off `main`** (a release branch with its own version commits, merged back into `main`
-  only in part): the common ancestor with `main` is then the last `main` commit the tag took in (`1d2af990` for 0.21.1), and the
+  only in part): the common ancestor with `main` is then the last `main` commit the tag took in (`1d2af990` for 0.21.1, `34fdd242` for 0.23.1), and the
   version bumps of the release commits count as changes the check wants marked: `Cargo.toml` (`[workspace.package]` and the block of
   internal crates) carries a marker for them.
+- **What the 0.21 to 0.23.1 merge had to carry over by hand**: upstream rebuilt the interface on craft-libs's framework (`craft`
+  facade: `AppShell`, `TitleBar`, the dock, `TabStrip`, `CommandPalette`, `PreferencesWindow`, typed settings in `app/settings.rs`) and
+  deleted `theme.rs`, `widgets.rs`, `dialogs/palette.rs` and the tab strip of `chrome.rs`, so every guard below sits again where upstream's
+  code now is: the title bar's trailing buttons (`chrome.rs`: Discord, Nora's launcher, the account button), the document tabs and their
+  menu (`chrome/doc_tabs.rs`: no Open, no close button, no Duplicate tab, Close Tab, Close other tabs, Close tabs to the right or Reopen
+  Closed Tab for a page's document; `menus/tab_context.rs` refuses them whatever asks; tab groups (`tab_group.rs`, new) neither add a tab
+  (New tab in group) nor close one (Close group, `close_tab_keys`)), the palette (`chrome/mode_bar.rs`, `palette_entries`), Home
+  (`home.rs`), the toolbar's slots and drawer (`hotbar.rs`), the All tools lists (`panels/tools.rs`, `panels/all_tools_ui.rs`), About
+  (`dialogs/about.rs`: our name, no community link for a hosting page), the drop veil and dropped files (`chrome.rs`, `app/input.rs`), and
+  every created document (`workflows/create_ui.rs`, `open_new_document`). The Nora pane is a slot of the shell (`chrome.rs`, the `nora`
+  end slot) with its own resize grip, and Preferences ▸ Assistant a page of upstream's new Preferences window (`dialogs/preferences.rs`),
+  the setting a field of the typed settings (`View::nora_pane`, read from the old key on import). Saves: upstream's web build hands a
+  save of a document opened from bytes to the browser's save picker (`BrowserFiles`, `Files::save`) and a write to the page through
+  `craft-web-host`'s `page_save`, which has no answer; ours goes to the page (`host_save`, `editing/save.rs` `save_to_host`, natively
+  tested), and files from the page go to upstream's file intake (`craft::platform::open`). Upstream's `brand.rs` (0.22) holds its logos:
+  our product name moved to `neoffice_brand.rs` and `brand.rs` re-exports it. The notices give no text back, so `notify` keeps the last
+  one (`last_notice`, for the Nora pane's Save). Our tests moved into upstream's single test binary (`tests/it/neoffice_hosting.rs`).
+  Upstream's new workflows `notify-services.yml` (it tells upstream's services on every release, ours included), `nightly.yml`,
+  `nightly-dispatch.yml` and `nightly-sign.yml` are disabled in this fork's Actions settings, as its other workflows are.
 - **What the 0.17 to 0.21 merge had to carry over by hand**: the interface translations left the repository (0.19: `craft-i18n`, embedded
   from `CRAFT_I18N_DIR` at `craft-i18n.rev`), so our Nora words, which were appended to upstream's 34 catalogs, have a place of their own
   (`i18n/neoffice.rs` and a table per language in `i18n/neoffice/`, below); the web build's host bridge moved to the `craft-web-host` crate, whose answer to a save has no place for
@@ -25,7 +45,7 @@ picture of what is ours and why.
   Assistant switch is a card of `dialogs/preferences.rs`, before JavaScript, which the layout tests want last); the tab strip, the mode bar and the tab menu were rebuilt for split view
   (`chrome.rs`, `panes.rs`: Close Tab and the close button of a view stay hidden for a page's document); the hotbar, the whole registry
   in a strip (`hotbar.rs`: what a hosting page hides is off the bar and out of its picker); a portfolio's first document opens by itself
-  (`app/files.rs`: not for a hosting page); the page API `window.pdfcraft` (0.21: not served to a hosting page, `host_page_api.rs`).
+  (`app/files.rs`: not for a hosting page); the page API `window.pdfcraft` (0.21: not served to a hosting page, `tests/it/neoffice_hosting.rs`).
   Upstream also took our `Document::undo_depth` as its own (0.21), so ours is gone. And at 0.17: upstream split `ui-egui/src/lib.rs` (into `app.rs`, `app/*.rs`,
   `state.rs`, `hooks.rs`, `persist/`, `panels/`, `tools/`, `workflows/`, `dialogs/`, `menus.rs`…), `engine/src/lib.rs` (into
   `session/*.rs`, `document.rs`, `history.rs`…) and `forms/src/af.rs` (into `af/script.rs`, `af/calc.rs`…), moved `i18n/mod.rs` to
@@ -72,7 +92,7 @@ carry a marker in place.
   an answer that no open document carries (no name, a document closed right after its save) is taken
   for the active document, the safe side of a doubt.
   New files: `crates/ui-egui/src/host_saves.rs` (the queue the web shell fills and the app empties
-  every frame, and what an answer does to the session), `crates/ui-egui/tests/host_saves.rs` and
+  every frame, and what an answer does to the session), `crates/ui-egui/tests/it/neoffice_hosting.rs` (since 0.23.1; before, `crates/ui-egui/tests/host_saves.rs`) and
   `crates/engine/src/session/checkpoint.rs` (`Session::mark_unsaved`, with the Nora pane's `checkpoint` and `restore`).
   Marked changes: `crates/ui-egui/src/lib.rs` (the module and the queue as a field), `app.rs` (its default and the one call in
   `logic`), `crates/engine/src/tests.rs` (the test of `mark_unsaved`; since upstream 0.11 it also sets the editor's
@@ -80,7 +100,7 @@ carry a marker in place.
   could not store leaves it unsaved), `apps/pdfcraft-web/src/main.rs` (reads the message). Drop it when upstream ships its own
   answer to a save, keeping `pdfcraft:saved`.
 - **No page API in a hosting page** (`PdfCraftApp::host_allows_page_api`, in `host_guard.rs`; marked lines in `apps/pdfcraft-web/src/main.rs`
-  and `crates/ui-egui/src/app/control.rs`; new test file `crates/ui-egui/tests/host_page_api.rs`): upstream's web build offers `window.pdfcraft`
+  and `crates/ui-egui/src/app/control.rs`; new test file `crates/ui-egui/tests/it/neoffice_hosting.rs` (since 0.23.1; before, `crates/ui-egui/tests/host_page_api.rs`)): upstream's web build offers `window.pdfcraft`
   (0.21, opt-in with `?control`), the page's command API over the UI control channel, which runs any registry command by id and reads the
   screen. A page that hosts the editor (`host_owns_documents`, set by `?host=parent`) gets none: `main.rs` does not install it, and
   `attach_control` does not serve the channel (its client's calls answer "the app has closed"), so neither `window.pdfcraft` nor any other
@@ -89,7 +109,7 @@ carry a marker in place.
   document in two panes, as two views of one document: no other document and no other window, so it stays; its second view has no close
   button and `request_close_tab` refuses it, as it does the first (`chrome.rs`, `editing/close.rs`), and View ▸ Split ends it. A PDF
   portfolio opens the document its `/D` names in a tab of its own by itself (0.20): not in a hosting page (`open_portfolio_initial` in
-  `app/files.rs`). Test file `crates/ui-egui/tests/host_views.rs`.
+  `app/files.rs`). Test file `crates/ui-egui/tests/it/neoffice_hosting.rs` (since 0.23.1; before, `crates/ui-egui/tests/host_views.rs`).
 - **The hotbar** (0.19, a strip of shortcuts to the whole command registry, with a picker that lists it all): a hosting page's hotbar shows
   none of the commands `host_hides` names and its picker lists none (marked lines in `hotbar.rs`, with two tests there): they would only
   tell the person that the page opens the documents.
@@ -105,7 +125,7 @@ carry a marker in place.
   commands (`help.discord`…) open nothing; upstream's update check
   (`help.check_updates`, which opens upstream's releases page in the browser build) is neither offered nor run (since 2026-10-24). Marked changes in
   `crates/ui-egui/src/lib.rs` (the field), `chrome.rs`, `home.rs`, `commands.rs` and `menus.rs`, and the question `host_hides` in the new file
-  `crates/ui-egui/src/host_guard.rs`; new test file `crates/ui-egui/tests/host_community.rs`. Every other build behaves as before.
+  `crates/ui-egui/src/host_guard.rs`; new test file `crates/ui-egui/tests/it/neoffice_hosting.rs` (since 0.23.1; before, `crates/ui-egui/tests/host_community.rs`). Every other build behaves as before.
 
 - **A hosting page opens the documents** (`PdfCraftApp::host_owns_documents`, set by `apps/pdfcraft-web/src/main.rs`
   next to the host bridge, so only when a page frames the editor): the editor offers no Open, no Recent list and takes
@@ -124,10 +144,10 @@ carry a marker in place.
   `workflows/files.rs`, `tools/sign_ui.rs`, `workflows/compare_ui.rs`, `home.rs`, `chrome.rs`, `commands.rs`, `menus.rs`,
   `panels/tools.rs`, `panels/all_tools_ui.rs` and `dialogs/palette.rs`; the questions (`host_refuses_open`, `host_hides`,
   `host_hides_tool`, `host_refuses_command`) are in the new file `crates/ui-egui/src/host_guard.rs`; new test file
-  `crates/ui-egui/tests/host_documents.rs`. Every other build behaves as before.
+  `crates/ui-egui/tests/it/neoffice_hosting.rs` (since 0.23.1; before, `crates/ui-egui/tests/host_documents.rs`). Every other build behaves as before.
 
 - **The account button of the tab strip** (new file `crates/ui-egui/src/account.rs`; one marked line in `lib.rs` and two
-  in `chrome.rs`'s `tab_strip`; new test file `crates/ui-egui/tests/account_button.rs`): at the right end of the strip,
+  in `chrome.rs`'s `tab_strip`; new test file `crates/ui-egui/tests/it/neoffice_hosting.rs` (since 0.23.1; before, `crates/ui-egui/tests/account_button.rs`)): at the right end of the strip,
   the window's top row (left of upstream's own window buttons where the app draws them, since 0.11), the button WordCraft has at the end of its title bar, so the four editors show the person the
   same way: a round badge in the accent colour, a square of the strip's control height, with up to two initials (the
   first letters of the words of `CommentPrefs::author`, the name a hosting page passes as `?author=`), and the name,
@@ -238,7 +258,7 @@ carry a marker in place.
     hidden (`pump_hidden`, called from `logic`; what the person left under way in the document, or a dialog, still holds her actions back).
     The cards stay unanswered (`cards_unanswered`). The new strings are in the French file only: the other languages show them in English.
 
-- **Our product's name in our builds** (new file `crates/ui-egui/src/brand.rs`): `brand::name()` is
+- **Our product's name in our builds** (new file `crates/ui-egui/src/neoffice_brand.rs`, `brand.rs` until upstream took that name in 0.22; upstream's `brand.rs` re-exports it): `brand::name()` is
   `NEOFFICE_PRODUCT_NAME` when the build sets it (only the build step of `neoffice-web.yml`: `NeoPDF`), upstream's name
   otherwise, so upstream's builds and every test run are unchanged. `i18n::tr`, `tr_ctx` and `tr_id` pass their result
   through `brand::rebrand`, which swaps the whole word `PdfCraft` in every language without touching the catalogs (the
