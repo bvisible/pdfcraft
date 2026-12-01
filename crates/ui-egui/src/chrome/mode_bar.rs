@@ -70,9 +70,11 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 }
                 // Production puts the search first and the document buttons at the right edge.
                 if document_buttons {
-                    IconButton::command(IconId::new("info"), "file.properties").show(ui);
-                    IconButton::command(IconId::new("save"), "file.save").show(ui);
-                    IconButton::command(IconId::new("printer"), "print.dialog").show(ui);
+                    // //// Neoffice — named in the person's language (`i18n::registry_label`): a command's own label is the registry's
+                    // English, and the tooltip read "Save (Ctrl+S)" in a French interface.
+                    IconButton::command(IconId::new("info"), "file.properties").label(crate::i18n::registry_label("file.properties")).show(ui);
+                    IconButton::command(IconId::new("save"), "file.save").label(crate::i18n::registry_label("file.save")).show(ui);
+                    IconButton::command(IconId::new("printer"), "print.dialog").label(crate::i18n::registry_label("print.dialog")).show(ui);
                 }
             })
             .show(ui, |ui, _| {

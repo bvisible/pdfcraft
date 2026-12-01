@@ -183,6 +183,57 @@ mod tests {
         assert!(text("en").is_none());
     }
 
+    /// Our rows reach the framework's own words (craft-libs' word sets: the start screen, the comments panel, the command palette),
+    /// which it reads in the host's catalogs by their id or their English text (`with_our_rows`); a catalog's own row still wins.
+    #[test]
+    fn the_framework_s_words_find_our_rows_in_the_host_catalogs() {
+        if !super::super::catalogs_embedded() {
+            return;
+        }
+        let i18n = super::super::host_catalogs();
+        let fr = Lang::from_code("fr").expect("French is offered").lang;
+        assert_eq!(i18n.tid(fr, "startScreen.sortOpened", "Last Opened"), "Dernière ouverture");
+        assert_eq!(i18n.tid(fr, "commandPalette.hint", "↑↓ navigate  Enter run  Esc close"), "↑↓ naviguer  Entrée exécuter  Échap fermer");
+        let hint = "Pick an annotation tool, or type above.";
+        assert_eq!(Some(i18n.tid(fr, "comments.emptyHint", hint)), lookup("fr", hint));
+        assert_eq!(i18n.t(fr, "Save"), "Enregistrer", "the catalog's own row");
+        let en = Lang::EN.lang;
+        assert_eq!(i18n.tid(en, "startScreen.sortOpened", "Last Opened"), "Last Opened");
+    }
+
+    /// The icon buttons named by `registry_label` ask for registry commands, and read in the person's language: the title bar's Save
+    /// read "Save (Ctrl+S)" in French. One form field has its own sentence ("1 champs" before).
+    #[test]
+    fn command_buttons_and_the_single_field_notice_speak_the_person_s_language() {
+        let ids = [
+            "file.properties",
+            "file.save",
+            "print.dialog",
+            "view.previous_view",
+            "view.next_view",
+            "view.previous_page",
+            "view.next_page",
+            "view.zoom.in",
+            "view.zoom.out",
+            "view.rotate.cw",
+            "help.shortcuts",
+            "app.preferences",
+        ];
+        for id in ids {
+            assert!(pdfcraft_engine::commands::command(id).is_some(), "{id} is a registry command");
+        }
+        if !super::super::catalogs_embedded() {
+            return;
+        }
+        let previous = super::super::current();
+        super::super::set_current(Lang::from_code("fr").expect("French is offered"));
+        let save = super::super::registry_label("file.save");
+        let single = super::super::t("This document contains 1 interactive form field.").to_string();
+        super::super::set_current(previous);
+        assert_eq!(save, "Enregistrer");
+        assert_eq!(single, "Ce document contient 1 champ de formulaire interactif.");
+    }
+
     /// Through `tr`: our row shows when the catalogs are embedded and have none, English never changes,
     /// and a test fixture's language owns its rows.
     #[test]

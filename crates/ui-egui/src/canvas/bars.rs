@@ -188,7 +188,12 @@ pub(super) fn notices(
         Some((
             IconId::new("text-cursor-input"),
             Tone::Info,
-            crate::i18n::fmt(tl!("This document contains {n} interactive form fields."), &[("n", &info.fields.len().to_string())]),
+            // //// Neoffice — one field has a sentence of its own: upstream fills "{n} interactive form fields" for one too ("1 champs").
+            if info.fields.len() == 1 {
+                tl!("This document contains 1 interactive form field.").to_string()
+            } else {
+                crate::i18n::fmt(tl!("This document contains {n} interactive form fields."), &[("n", &info.fields.len().to_string())])
+            },
             true,
         ))
     } else {

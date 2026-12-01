@@ -132,6 +132,20 @@ carry a marker in place.
   (`help.check_updates`, which opens upstream's releases page in the browser build) is neither offered nor run (since 2026-10-24). Marked changes in
   `crates/ui-egui/src/lib.rs` (the field), `chrome.rs`, `home.rs`, `commands.rs` and `menus.rs`, and the question `host_hides` in the new file
   `crates/ui-egui/src/host_guard.rs`; new test file `crates/ui-egui/tests/it/neoffice_hosting.rs` (since 0.23.1; before, `crates/ui-egui/tests/host_community.rs`). Every other build behaves as before.
+  Since 2026-12-01 the browser build sets it whatever the page (`main.rs`, before the host bridge): the build opened alone is public
+  too (`/assets/suite/craft/pdfcraft/index.html`), and a tester found the Home page's Discord card, the source on GitHub and
+  ArtCraft's site there. The desktop application, which this fork does not ship, behaves as upstream's.
+
+- **Upstream's words in the person's language** (2026-12-01): our rows (`i18n/neoffice.rs`, one table per language under
+  `i18n/neoffice/`) now also join each language's shared catalog of the host's catalogs (`with_our_rows` in `i18n.rs`, marked), so
+  that the framework's own words, which it reads there by id or English text and never through `tr` (craft-libs' word sets: the
+  start screen's Last Opened, the comments panel's "Pick an annotation tool, or type above.", the command palette's placeholder and
+  key hint), find them; a catalog's own row still wins. 29 rows in the 35 tables (Haiku): those words, the document tabs' menu and
+  groups (`chrome/doc_tabs.rs`, `tab_group.rs`) and the form notice of a single field (`canvas/bars.rs`, marked: upstream filled
+  "{n} … fields" for one too). The icon buttons the framework names with a command's English registry label (the title bar's
+  Save read "Save (Ctrl+S)") take `i18n::registry_label` (marked lines in `chrome.rs`, `chrome/mode_bar.rs`,
+  `chrome/view_rail.rs`). Tests in `i18n/neoffice.rs`. Not done: the command palette lays its "no match" line over its key hint,
+  which is the framework's (craft-libs), not ours.
 
 - **A hosting page opens the documents** (`PdfCraftApp::host_owns_documents`, set by `apps/pdfcraft-web/src/main.rs`
   next to the host bridge, so only when a page frames the editor): the editor offers no Open, no Recent list and takes

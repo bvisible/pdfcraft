@@ -70,10 +70,11 @@ fn controls(app: &mut PdfCraftApp, ui: &mut Ui) {
     let of = crate::i18n::fmt(crate::i18n::t("Page {p} of {n}"), &[("p", &shown.to_string()), ("n", &page_count.to_string())]);
     Text::new(super::page_position(current, page_count, label)).role(TypeRole::Caption).tooltip(of).show(ui);
 
-    IconButton::command(IconId::new("chevron_left"), "view.previous_view").show(ui);
-    IconButton::command(IconId::new("chevron_right"), "view.next_view").show(ui);
-    IconButton::command(IconId::new("chevron_up"), "view.previous_page").show(ui);
-    IconButton::command(IconId::new("chevron_down"), "view.next_page").show(ui);
+    // //// Neoffice — named in the person's language (`i18n::registry_label`): a command's own label is the registry's English.
+    IconButton::command(IconId::new("chevron_left"), "view.previous_view").label(crate::i18n::registry_label("view.previous_view")).show(ui);
+    IconButton::command(IconId::new("chevron_right"), "view.next_view").label(crate::i18n::registry_label("view.next_view")).show(ui);
+    IconButton::command(IconId::new("chevron_up"), "view.previous_page").label(crate::i18n::registry_label("view.previous_page")).show(ui);
+    IconButton::command(IconId::new("chevron_down"), "view.next_page").label(crate::i18n::registry_label("view.next_page")).show(ui);
 
     // The percent suffix and three digits need the rail's full width, not an icon button's width.
     let zoom_size = egui::vec2(ui.available_width(), field_size.y);
@@ -83,10 +84,12 @@ fn controls(app: &mut PdfCraftApp, ui: &mut Ui) {
         view.apply_canvas_view(edited);
     }
 
-    IconButton::command(IconId::new("zoom_in"), "view.zoom.in").show(ui);
-    IconButton::command(IconId::new("zoom_out"), "view.zoom.out").show(ui);
+    // //// Neoffice — see above.
+    IconButton::command(IconId::new("zoom_in"), "view.zoom.in").label(crate::i18n::registry_label("view.zoom.in")).show(ui);
+    IconButton::command(IconId::new("zoom_out"), "view.zoom.out").label(crate::i18n::registry_label("view.zoom.out")).show(ui);
     IconButton::command(IconId::new("maximize_2"), "view.fit_toggle").show(ui);
-    IconButton::command(IconId::new("rotate_cw"), "view.rotate.cw").show(ui);
+    // //// Neoffice — see above (Toggle fit is not the registry's: it keeps its name).
+    IconButton::command(IconId::new("rotate_cw"), "view.rotate.cw").label(crate::i18n::registry_label("view.rotate.cw")).show(ui);
 
     // The rows' marks come from the commands' checked state (the catalog), not from here.
     let display_icon = if view.view.display == PageDisplay::Single { "file-text" } else { "columns-2" };

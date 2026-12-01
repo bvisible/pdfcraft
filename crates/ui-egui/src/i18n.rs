@@ -51,11 +51,42 @@ static I18N: LazyLock<Arc<I18n>> = LazyLock::new(host_catalogs);
 /// changing another app's date format, or the process-wide catalogs used for app text.
 pub fn host_catalogs() -> Arc<I18n> {
     let offered: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
-    let (i18n, problems) = I18n::new(CRAFT_I18N, &offered);
+    // //// Neoffice — with our rows (`neoffice.rs`) after each language's shared catalog (`with_our_rows`). Upstream:
+    // `I18n::new(CRAFT_I18N, &offered)`.
+    let (i18n, problems) = I18n::new(with_our_rows(), &offered);
     for problem in problems {
         log::warn!("interface catalogs: {problem}");
     }
     Arc::new(i18n)
+}
+
+// //// Neoffice — added: CRAFT_I18N with our rows (`neoffice.rs`) after each language's shared catalog, made once. The framework
+// looks its own words up in these catalogs (craft-libs' word sets: the start screen's Last Opened, the comments panel's "Pick an
+// annotation tool, or type above.", the command palette's hint), by their id or their English text, never through `tr`: without
+// our rows there, they stayed in English. A catalog's own row wins: of a row written twice the first is kept, and the app's
+// catalog is read over the shared one.
+fn with_our_rows() -> &'static craft_i18n::Embedded {
+    static JOINED: OnceLock<Vec<(&'static str, &'static str, &'static str)>> = OnceLock::new();
+    JOINED.get_or_init(|| {
+        CRAFT_I18N
+            .iter()
+            .map(|&(code, shared, app)| match neoffice::text(code) {
+                Some(ours) => {
+                    let gap = if shared.is_empty() || shared.ends_with('\n') { "" } else { "\n" };
+                    let joined: &'static str = Box::leak(format!("{shared}{gap}{ours}").into_boxed_str());
+                    (code, joined, app)
+                }
+                None => (code, shared, app),
+            })
+            .collect()
+    })
+}
+
+// //// Neoffice — added: the registry label of command `id` in the person's language (as the menus word it, `menu_label`), for an icon
+// button that the framework names with its command's label, which is the registry's English (`commands::catalog`): the title bar's
+// Save read "Save (Ctrl+S)" in a French interface. Only the registry's commands are asked for (a test holds it); another id would read as itself.
+pub(crate) fn registry_label(id: &str) -> String {
+    pdfcraft_engine::commands::command(id).map(|c| menu_label(id, c.label)).unwrap_or_else(|| id.to_string())
 }
 
 /// The embedded catalogs, shared with the framework's host.

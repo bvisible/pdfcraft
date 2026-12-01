@@ -131,14 +131,16 @@ fn title_bar(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             if let Some(open) = nora_offered {
                 nora_toggled = crate::nora_pane::launcher(ui, open);
             }
-            IconButton::command(IconId::new("circle-help"), "help.shortcuts").show(ui);
+            // //// Neoffice — named in the person's language (`i18n::registry_label`): a command's own label is the registry's English.
+            IconButton::command(IconId::new("circle-help"), "help.shortcuts").label(crate::i18n::registry_label("help.shortcuts")).show(ui);
             let theme_button = IconButton::command(IconId::new(theme_icon), ThemeChoice::NextMode.command()).label(theme_label.clone()).show(ui);
             let opener = theme_button.response().clone();
             Menu::context(tl!("Appearance"), &opener).show(ui, |ui, _| {
                 let appearance = CommandRef::with_params("app.preferences", serde_json::json!({ "tab": "appearance" }));
                 MenuItem::command(appearance).label(tl!("Appearance settings…")).show(ui);
             });
-            IconButton::command(IconId::new("settings"), "app.preferences").show(ui);
+            // //// Neoffice — see `help.shortcuts` above.
+            IconButton::command(IconId::new("settings"), "app.preferences").label(crate::i18n::registry_label("app.preferences")).show(ui);
             // //// Neoffice — the account button WordCraft has at the end of its title bar (account.rs).
             crate::account::button(ui, &author);
         })
