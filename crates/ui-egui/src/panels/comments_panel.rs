@@ -243,7 +243,15 @@ fn card_rows(doc: &pdfcraft_engine::Document, map: &ThreadMap, thread: &CommentT
 
 // PLAN: the comments area has no shared clock yet (w10's note popups read one too); this is the only read here.
 fn now_seconds() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).ok().and_then(|d| i64::try_from(d.as_secs()).ok()).unwrap_or(0)
+    // //// Neoffice — the browser's clock on the web (`web_time`): std's `SystemTime::now()` panics on wasm32 ("time not
+    // implemented on this platform"), which killed the browser build as soon as the comments panel showed a comment. Drop
+    // when upstream reads a clock that works there.
+    #[cfg(target_arch = "wasm32")]
+    let since_epoch = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).ok();
+    // //// Neoffice — std's clock elsewhere, as upstream has it.
+    #[cfg(not(target_arch = "wasm32"))]
+    let since_epoch = SystemTime::now().duration_since(UNIX_EPOCH).ok();
+    since_epoch.and_then(|d| i64::try_from(d.as_secs()).ok()).unwrap_or(0)
 }
 
 /// Draw the panel. Returns an edit to apply (posting, replying, deleting…).

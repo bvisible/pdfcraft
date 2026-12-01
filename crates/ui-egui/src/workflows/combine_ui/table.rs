@@ -109,10 +109,25 @@ struct RowData {
     locked: Option<Lock>,
 }
 
+// //// Neoffice — added function: how old `modified` is, in seconds. std's `SystemTime::now()` panics on wasm32 ("time not
+// implemented on this platform"), which killed the browser build when the Combine files tab listed a file with a date: there
+// the browser's clock (`web_time`) is read. Drop when upstream reads a clock that works there.
+fn age_secs(modified: SystemTime) -> u64 {
+    #[cfg(target_arch = "wasm32")]
+    {
+        let now = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).unwrap_or_default();
+        now.saturating_sub(modified.duration_since(std::time::UNIX_EPOCH).unwrap_or_default()).as_secs()
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        SystemTime::now().duration_since(modified).map_or(0, |d| d.as_secs())
+    }
+}
+
 fn row_data(app: &mut PdfCraftApp, checks: &[Result<usize, String>]) -> Vec<RowData> {
     let conflicts = app.combine_conflicts.per_file.clone();
     let twice = app.combine_tab.duplicate_warnings(&app.combine_draft);
-    let now = SystemTime::now();
+    // //// Neoffice — no `SystemTime::now()` here: it panics in the browser build (see `age_secs`).
     app.combine_draft
         .iter()
         .enumerate()
@@ -165,7 +180,8 @@ fn row_data(app: &mut PdfCraftApp, checks: &[Result<usize, String>]) -> Vec<RowD
                 range_tip,
                 range_count,
                 size: crate::panels::human_size(f.bytes.len()),
-                modified: f.modified.map(|m| (now.duration_since(m).map_or(0, |d| d.as_secs()), utc_stamp(m))),
+                // //// Neoffice — the file's age by a clock that works in the browser too (`age_secs`).
+                modified: f.modified.map(|m| (age_secs(m), utc_stamp(m))),
                 status,
                 locked: f.lock,
             }

@@ -62,6 +62,12 @@ carry a marker in place.
 - `.github/workflows/neoffice-web.yml`: builds the browser version on a GitHub runner, started by
   hand, with the packaging script upstream's own release job runs. Upstream's workflows are
   disabled on this fork, because they need upstream's signing secrets.
+- **No std clock in the browser build** (since 0.23.1): `std::time::SystemTime::now()` and `Instant::now()` panic on
+  wasm32 ("time not implemented on this platform"). Upstream 0.23.1's comments panel (`panels/comments_panel.rs`, `now_seconds`)
+  and Combine files table (`workflows/combine_ui/table.rs`, `age_secs`) read it there, so opening the comments panel killed the
+  browser build; both read the browser's clock (`web_time`) on wasm, marked. `neoffice-ci.yml` runs clippy for wasm32 over the
+  crates of the browser build with `.github/clippy-wasm/clippy.toml` (the root clippy.toml plus those two methods, `CLIPPY_CONF_DIR`)
+  and denies only `disallowed_methods`. Drop the two changes when upstream reads a clock that works there.
 - `.github/workflows/neoffice-markers.yml`: fails a push to `version-15` when a change to
   upstream's code since the common ancestor carries no marker.
 - `.github/workflows/neoffice-ci.yml`: runs upstream's whole quality gate, `cargo xtask ci`, in one
@@ -219,7 +225,7 @@ carry a marker in place.
     upstream merge brings is refused until someone has looked at it and moved it there; PdfCraft 0.8 to 0.13 brought 14, all
     refused, among them `doc_batch`, `xfa_to_static`, `layer_set` and the accessibility auto-tagging, and 0.14 to 0.17 brought 8 more, all
     refused: `attachment_add`, `attachment_delete`, `bookmark_set_style`, `bookmark_from_text_styles`, `text_styles`, `text_script`,
-    `content_copy` and `doc_backdrops`, and 0.18 to 0.21.1 brought 25 more, all refused: `bookmark_copy`, `bookmark_export`, `bookmark_import`, `comments_copy`, `comments_paste`, `object_copy`, `object_paste`, `doc_bates_multi`, `model_add`, `model_render`, `ocr_dictionary`, `ocr_review_apply`, `ocr_words`, `page_enhance_scan`, `attachment_edit`, `comment_popup`, `doc_convert_colours`, `doc_fix_hairlines`, `doc_printer_marks`, `printer_papers`, `text_prepare`, `text_replace`, `form_focus`, `js_event` and `accessibility_layout_table_to_blocks`; test `the_tools_nobody_reviewed_are_refused`); any command with a
+    `content_copy` and `doc_backdrops`, and 0.18 to 0.21.1 brought 25 more, all refused: `bookmark_copy`, `bookmark_export`, `bookmark_import`, `comments_copy`, `comments_paste`, `object_copy`, `object_paste`, `doc_bates_multi`, `model_add`, `model_render`, `ocr_dictionary`, `ocr_review_apply`, `ocr_words`, `page_enhance_scan`, `attachment_edit`, `comment_popup`, `doc_convert_colours`, `doc_fix_hairlines`, `doc_printer_marks`, `printer_papers`, `text_prepare`, `text_replace`, `form_focus`, `js_event` and `accessibility_layout_table_to_blocks`, and 0.22 to 0.23.1 brought 9 more, all refused: `bookmark_suggest`, `doc_rename`, `js_advance`, `js_page`, `link_run_javascript`, `page_template_set_hidden`, `page_template_spawn`, `page_templates` and `print_color_profiles`; test `the_tools_nobody_reviewed_are_refused`); any command with a
     parameter that names a file (`paths`, `file`, `files`, `filename`, `folder`, `directory`, `out`, `out_dir`, `output`…,
     and `path` and `image` when they hold text: a bookmark's `path` is a list of numbers) or a password (a name holding
     `password` or `passphrase`), at any depth and in any case; and, in a document that forbids copying its text, every

@@ -99,3 +99,47 @@ jobs:
           tar -xz -C "$HOME/.cargo/bin" --strip-components=1 -f "$RUNNER_TEMP/cargo-deny.tar.gz" cargo-deny-0.20.2-x86_64-unknown-linux-musl/cargo-deny
           cargo-deny --version
       - run: cargo xtask ci
+      # //// Neoffice — the crates of the browser build read no std clock on wasm32: `Instant::now()` and `SystemTime::now()` panic
+      # there ("time not implemented on this platform"), and the tests, all native, never see it (0.23.1's comments panel did).
+      # Only that lint is denied (`.github/clippy-wasm/clippy.toml`, `CLIPPY_CONF_DIR`), so upstream's other wasm warnings don't
+      # fail the run.
+      - name: The browser build reads no std clock (clippy, wasm32)
+        env:
+          CLIPPY_CONF_DIR: ${{ github.workspace }}/.github/clippy-wasm
+        run: |
+          set -euo pipefail
+          rustup target add wasm32-unknown-unknown
+          cargo clippy --locked --target wasm32-unknown-unknown \
+            -p pdfcraft-a11y \
+            -p pdfcraft-annot \
+            -p pdfcraft-audit \
+            -p pdfcraft-automation \
+            -p pdfcraft-compare \
+            -p pdfcraft-content \
+            -p pdfcraft-cos \
+            -p pdfcraft-create \
+            -p pdfcraft-edit \
+            -p pdfcraft-engine \
+            -p pdfcraft-export \
+            -p pdfcraft-filters \
+            -p pdfcraft-fonts \
+            -p pdfcraft-forms \
+            -p pdfcraft-geom \
+            -p pdfcraft-js \
+            -p pdfcraft-measure \
+            -p pdfcraft-model \
+            -p pdfcraft-ocr \
+            -p pdfcraft-optimize \
+            -p pdfcraft-organize \
+            -p pdfcraft-platform \
+            -p pdfcraft-prc-render \
+            -p pdfcraft-preflight \
+            -p pdfcraft-print \
+            -p pdfcraft-redact \
+            -p pdfcraft-render \
+            -p pdfcraft-sign \
+            -p pdfcraft-ui-egui \
+            -p pdfcraft-web \
+            -p pdfcraft-xfa \
+            -p pdfcraft-xfdf \
+            -- -A clippy::all -D clippy::disallowed_methods
