@@ -5,6 +5,8 @@
 //! back to engine edits, and draws the header's filter and "…" buttons for the chrome.
 
 use std::collections::HashMap;
+// //// Neoffice — std's clock outside the browser only (see `web_time` below): on wasm32 the import went unused.
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use craft::behavior::IconId;
