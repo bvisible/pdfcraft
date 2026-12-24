@@ -702,3 +702,35 @@ fn the_account_button_shows_the_initials_of_the_person_the_page_names() {
     assert!(!painted(&nobody, "JD"));
     let _ = ManualJobs::new();
 }
+
+/// The page keeps its width beside Nora's pane: neither a commenting tool nor a document with comments opens a second
+/// panel there (the page was left at 12 %). Without her pane upstream's behaviour stands, and Comments still opens when asked.
+#[test]
+fn no_side_panel_opens_by_itself_beside_nora_s_pane() {
+    use pdfcraft_ui_egui::RightPanel;
+    let annotated = || {
+        String::from_utf8(fixture(1))
+            .unwrap()
+            .replace(
+                "/Type /Page /Parent",
+                "/Type /Page /Annots [<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents (To check) >>] /Parent",
+            )
+            .into_bytes()
+    };
+    for (nora, expected) in [(false, Some(RightPanel::Comments)), (true, None)] {
+        let mut h = with_a_document(true);
+        h.state_mut().nora_pane = nora;
+        assert!(run(&mut h, "comment.highlight"));
+        assert_eq!(support::right(h.state()), expected, "a commenting tool, Nora's pane open: {nora}");
+        assert!(run(&mut h, "comment.list"));
+        assert_eq!(support::right(h.state()), Some(RightPanel::Comments), "asked for, it opens");
+
+        let (app, _) = app_with_intake();
+        let h = window(app, move |ctx, app| {
+            app.host_owns_documents = true;
+            app.nora_pane = nora;
+            app.open_bytes(ctx, "annotated.pdf", None, annotated()).unwrap();
+        });
+        assert_eq!(support::right(h.state()), expected, "a document with a comment, Nora's pane open: {nora}");
+    }
+}

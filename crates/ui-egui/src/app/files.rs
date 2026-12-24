@@ -404,7 +404,9 @@ impl PdfCraftApp {
                 pdfcraft_render::AttachmentSource::Document { key } => Some(key.clone()),
                 pdfcraft_render::AttachmentSource::Annotation { .. } => None,
             });
-        let opens_with = if activate && self.right().is_none() && !self.right_panel_closed && opening_mode != Mode::Read {
+        // //// Neoffice — nor beside Nora's pane (see `run_edit_command`): the page of a document she had annotated, or that has
+        // bookmarks, opened at 12 %.
+        let opens_with = if activate && self.right().is_none() && !self.right_panel_closed && opening_mode != Mode::Read && !self.nora_pane {
             if !doc.info.annotations.is_empty() {
                 Some(RightPanel::Comments)
             // A full-screen document names its panel for outside full screen, and with

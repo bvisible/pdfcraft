@@ -731,7 +731,9 @@ impl PdfCraftApp {
                 self.comment_prefs.group_tool[tool.group()] = tool;
                 self.quick_tool = crate::QuickTool::Comment(tool);
                 // Acrobat opens the Comments panel with the commenting tools, unless the user closed it.
-                if self.right().is_none() && !self.comments_panel_closed {
+                // //// Neoffice — not beside Nora's pane: the two together left the page some 140 points wide, at 12 % in a
+                // 1440-point window. The panel is still one click away; to be removed if the page keeps a readable width by itself.
+                if self.right().is_none() && !self.comments_panel_closed && !self.nora_pane {
                     self.choose_right_panel(Some(RightPanel::Comments));
                 }
                 // A text selection made before picking a markup tool is marked right away, on
