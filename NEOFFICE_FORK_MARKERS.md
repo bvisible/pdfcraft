@@ -10,8 +10,9 @@ At the next upstream merge, `grep -rn "////"` in the source plus this file give 
 picture of what is ours and why.
 
 - **Upstream**: `storytold/pdfcraft`, branch `main`.
-- **Base of the divergence**: `b4ac3696` (`b4ac369611fa8433b657615135f913b1e7952cbd`), the tag `v0.23.1`, merged on 2026-12-01 (1,069
-  commits after `v0.21.1`, merges aside; its common ancestor with upstream's `main` is `34fdd242`). Before: `b503b2e6`, the tag `v0.21.1`,
+- **Base of the divergence**: `1955e563` (`1955e5635f37405e001a086eb00f06762d3296a7`), the tag `v0.23.2`, merged on 2026-12-24 (77 commits
+  after `v0.23.1`). Before: `b4ac3696` (`b4ac369611fa8433b657615135f913b1e7952cbd`), the tag `v0.23.1`, merged on 2026-12-01 (1,069
+  commits after `v0.21.1`, merges aside; its common ancestor with upstream's `main` is `34fdd242`), then `b503b2e6`, the tag `v0.21.1`,
   merged on 2026-11-12 (in two steps, after the tag `v0.19.0`, `8c572792`, the same day), then `7d78f3e1`, the tag `v0.17.0`, merged on 2026-11-02 (after the tag `v0.14.0`,
   `5a78b223`), and `53199fb4`, the tag `v0.13.0`, on 2026-10-24. `version-15` was cut on 2026-10-13 at the tag `v0.7.1` (`7163ba3d`).
   Move it at each upstream merge. The check works it out itself (the common ancestor with upstream's `main`), so this line is for the
@@ -19,6 +20,12 @@ picture of what is ours and why.
   only in part): the common ancestor with `main` is then the last `main` commit the tag took in (`1d2af990` for 0.21.1, `34fdd242` for 0.23.1), and the
   version bumps of the release commits count as changes the check wants marked: `Cargo.toml` (`[workspace.package]` and the block of
   internal crates) carries a marker for them.
+- **What the 0.23.1 to 0.23.2 merge changed for us**: upstream gave the web build its page hook back (`host_save`, `HostSaveFn`, #9005), so
+  the field, the type and `editing/save.rs`'s `save_to_host` are upstream's again, with our marked additions: it is built natively too
+  and asked from `save_then` (so that the integration tests save as a page's document does), and a redacted copy keeps its name.
+  Upstream's copy that leaves the document unsaved (`SaveTarget::Copy`) comes with it. Upstream still has **no answer to a save**: its
+  document counts as saved whatever the page did, so our bridge (`apps/pdfcraft-web/src/host.rs`) and `host_saves` stay. Upstream reads the
+  browser's clock itself (`platform::wall_time`): our two changes in the comments panel and in Combine files are gone.
 - **What the 0.21 to 0.23.1 merge had to carry over by hand**: upstream rebuilt the interface on craft-libs's framework (`craft`
   facade: `AppShell`, `TitleBar`, the dock, `TabStrip`, `CommandPalette`, `PreferencesWindow`, typed settings in `app/settings.rs`) and
   deleted `theme.rs`, `widgets.rs`, `dialogs/palette.rs` and the tab strip of `chrome.rs`, so every guard below sits again where upstream's
@@ -63,11 +70,10 @@ carry a marker in place.
   hand, with the packaging script upstream's own release job runs. Upstream's workflows are
   disabled on this fork, because they need upstream's signing secrets.
 - **No std clock in the browser build** (since 0.23.1): `std::time::SystemTime::now()` and `Instant::now()` panic on
-  wasm32 ("time not implemented on this platform"). Upstream 0.23.1's comments panel (`panels/comments_panel.rs`, `now_seconds`)
-  and Combine files table (`workflows/combine_ui/table.rs`, `age_secs`) read it there, so opening the comments panel killed the
-  browser build; both read the browser's clock (`web_time`) on wasm, marked. `neoffice-ci.yml` runs clippy for wasm32 over the
-  crates of the browser build with `.github/clippy-wasm/clippy.toml` (the root clippy.toml plus those two methods, `CLIPPY_CONF_DIR`)
-  and denies only `disallowed_methods`. Drop the two changes when upstream reads a clock that works there.
+  wasm32 ("time not implemented on this platform"): opening the comments panel killed 0.23.1's browser build. Upstream corrected its two
+  reads in 0.23.2 (`platform::wall_time`) and ours are gone; the check stays, as only a run in a browser would find the next one:
+  `neoffice-ci.yml` runs clippy for wasm32 over the crates of the browser build with `.github/clippy-wasm/clippy.toml` (the root
+  clippy.toml plus those two methods, `CLIPPY_CONF_DIR`) and denies only `disallowed_methods`.
 - `.github/workflows/neoffice-markers.yml`: fails a push to `version-15` when a change to
   upstream's code since the common ancestor carries no marker.
 - `.github/workflows/neoffice-ci.yml`: runs upstream's whole quality gate, `cargo xtask ci`, in one

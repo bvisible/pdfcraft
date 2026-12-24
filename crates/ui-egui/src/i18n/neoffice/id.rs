@@ -142,4 +142,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: Klik untuk menciutkan, klik kanan untuk mengedit"),
     ("{name}: Click to expand", "{name}: Klik untuk memperluas"),
     ("This document contains 1 interactive form field.", "Dokumen ini berisi 1 kolom formulir interaktif."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "Mode layar penuh dengan bilah menu"),
+    ("Calculating…", "Menghitung…"),
+    ("Space usage is unavailable for this file.", "Penggunaan ruang tidak tersedia untuk berkas ini."),
+    ("My stamps", "Stempel saya"),
+    ("Show/Hide", "Tampilkan/Sembunyikan"),
 ];

@@ -121,4 +121,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: คลิกเพื่อยุบ คลิกขวาเพื่อแก้ไข"),
     ("{name}: Click to expand", "{name}: คลิกเพื่อขยาย"),
     ("This document contains 1 interactive form field.", "เอกสารนี้มีฟิลด์แบบฟอร์มแบบโต้ตอบได้ 1 รายการ"),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "โหมดเต็มหน้าจอพร้อมแถบเมนู"),
+    ("Calculating…", "กำลังคำนวณ…"),
+    ("Space usage is unavailable for this file.", "ไม่สามารถแสดงการใช้พื้นที่ของไฟล์นี้ได้"),
+    ("My stamps", "ตราประทับของฉัน"),
+    ("Show/Hide", "แสดง/ซ่อน"),
 ];

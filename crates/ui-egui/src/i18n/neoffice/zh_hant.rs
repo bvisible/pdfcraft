@@ -115,4 +115,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}：按一下可收合，按右鍵可編輯"),
     ("{name}: Click to expand", "{name}：按一下可展開"),
     ("This document contains 1 interactive form field.", "此文件包含 1 個互動式表單欄位。"),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "含功能表列的全螢幕模式"),
+    ("Calculating…", "正在計算…"),
+    ("Space usage is unavailable for this file.", "無法顯示此檔案的空間使用情況。"),
+    ("My stamps", "我的印章"),
+    ("Show/Hide", "顯示/隱藏"),
 ];

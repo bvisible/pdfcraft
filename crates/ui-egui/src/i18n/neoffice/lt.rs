@@ -145,4 +145,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: spustelėkite, kad sutrauktumėte, dešiniuoju pelės mygtuku – kad redaguotumėte"),
     ("{name}: Click to expand", "{name}: spustelėkite, kad išskleistumėte"),
     ("This document contains 1 interactive form field.", "Šiame dokumente yra 1 interaktyvus formos laukas."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "Viso ekrano veiksena su meniu juosta"),
+    ("Calculating…", "Skaičiuojama…"),
+    ("Space usage is unavailable for this file.", "Šiam failui vietos naudojimo duomenys nepasiekiami."),
+    ("My stamps", "Mano antspaudai"),
+    ("Show/Hide", "Rodyti / slėpti"),
 ];

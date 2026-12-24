@@ -2,10 +2,7 @@
 /// rejected, so a host page can warn before leaving.
 pub type HostDirtyFn = Box<dyn FnMut(bool)>;
 
-// //// Neoffice — the embedding page takes the saves (`PdfCraftApp::host_save`): upstream 0.22 dropped its own hook for the
-// browser's file service (`BrowserFiles::page_saves`), which hands a save of a document opened from bytes to the browser's
-// save picker; ours goes to the page, which answers `pdfcraft:saved` (`host_saves`).
-/// Delivers a save to the embedding page: `(file name, bytes, save as)`. `Err` when it could not be handed over.
+/// Delivers a saved document to an embedding web page: name, bytes, and whether Save As was requested.
 pub type HostSaveFn = Box<dyn Fn(&str, &[u8], bool) -> Result<(), String>>;
 
 // //// Neoffice — the embedding page hears that the file it sent did not open (`PdfCraftApp::host_open_failed`).

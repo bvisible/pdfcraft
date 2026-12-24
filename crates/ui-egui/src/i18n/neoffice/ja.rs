@@ -148,4 +148,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: クリックで折りたたみ、右クリックで編集"),
     ("{name}: Click to expand", "{name}: クリックで展開"),
     ("This document contains 1 interactive form field.", "この文書には対話型フォームフィールドが1つあります。"),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "メニューバー付きの全画面表示"),
+    ("Calculating…", "計算中…"),
+    ("Space usage is unavailable for this file.", "このファイルの容量の使用状況は表示できません。"),
+    ("My stamps", "マイスタンプ"),
+    ("Show/Hide", "表示/非表示"),
 ];

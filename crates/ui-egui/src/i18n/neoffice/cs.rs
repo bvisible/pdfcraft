@@ -145,4 +145,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: kliknutím sbalíte, pravým kliknutím upravíte"),
     ("{name}: Click to expand", "{name}: kliknutím rozbalíte"),
     ("This document contains 1 interactive form field.", "Tento dokument obsahuje 1 interaktivní pole formuláře."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "Režim celé obrazovky s lištou nabídek"),
+    ("Calculating…", "Probíhá výpočet…"),
+    ("Space usage is unavailable for this file.", "Využití místa pro tento soubor není k dispozici."),
+    ("My stamps", "Moje razítka"),
+    ("Show/Hide", "Zobrazit/skrýt"),
 ];

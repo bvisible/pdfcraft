@@ -160,7 +160,8 @@ impl PdfCraftApp {
         // anyone who can write the recovery folder can name any file there (#3923). An email
         // attachment's temporary copy asks too: that is the flow's own rule.
         let target = if not_delivered || unredacted || self.recovered_paths.contains(&id) { SaveTarget::As } else { target };
-        let pending = PendingSave {
+        // //// Neoffice — `mut`: a page's save (below) takes its continuations.
+        let mut pending = PendingSave {
             key: id,
             after: Some(Box::new(after)),
             failed: Some(Box::new(failed)),
@@ -171,12 +172,18 @@ impl PdfCraftApp {
             #[cfg(target_arch = "wasm32")]
             browser: None,
         };
-        // //// Neoffice — a page that hosts the editor takes its document's saves (`host_save`, our `?host=parent` bridge), Save
-        // and Save As alike: upstream hands a save of a document opened from bytes to the browser's save picker, which would
-        // put the page's document on the person's disk and leave the page's copy as it was. Only the web build sets the hook
-        // (the tests too, natively).
+        // //// Neoffice — a page that hosts the editor takes its document's saves (`host_save`), Save and Save As alike, before the
+        // platform's own save starts: upstream asks in the web's `start_save` alone, which no native test reaches. The page gets a
+        // name with its extension.
         if self.host_save.is_some() {
-            return self.save_to_host(ctx, pending, name, target);
+            let file_name = if name.to_ascii_lowercase().ends_with(".pdf") { name.clone() } else { format!("{name}.pdf") };
+            if let Some(saved) = self.save_to_host(ctx, id, &file_name, target) {
+                let then = if saved { pending.after.take() } else { pending.failed.take() };
+                if let Some(then) = then {
+                    then(self, ctx);
+                }
+                return saved;
+            }
         }
         self.start_save(ctx, pending, name, path, saved, target)
     }
@@ -236,6 +243,13 @@ impl PdfCraftApp {
             }
             return false;
         }
+        if let Some(saved) = self.save_to_host(ctx, id, &name, target) {
+            let then = if saved { pending.after.take() } else { pending.failed.take() };
+            if let Some(then) = then {
+                then(self, ctx);
+            }
+            return saved;
+        }
         if target == SaveTarget::InPlace
             && let Some(path) = path
         {
@@ -261,24 +275,18 @@ impl PdfCraftApp {
         false
     }
 
-    // //// Neoffice — added function: the save of a hosting page's document (`host_save`). The page gets `pdfcraft:save { name,
-    // saveAs, bytes }` and answers `pdfcraft:saved { name, ok, error }`: the document counts as saved once the file is handed
-    // over, and a refusal puts it back to unsaved (`host_saves`). After Apply redactions the name stays the redacted copy's
-    // (`redactions_applied` is kept, as `redactions_downloaded`), so a later Save never hands the page its original's name.
-    fn save_to_host(&mut self, ctx: &egui::Context, mut pending: PendingSave, name: String, target: SaveTarget) -> bool {
-        let id = pending.key;
-        let Some((_, bytes)) = self.document_bytes(ctx, id, target, None) else {
-            if let Some(failed) = pending.failed.take() {
-                failed(self, ctx);
-            }
-            return false;
-        };
-        let file_name = if name.to_ascii_lowercase().ends_with(".pdf") { name } else { format!("{name}.pdf") };
-        let delivered = match &self.host_save {
-            Some(save) => save(&file_name, &bytes, target != SaveTarget::InPlace),
-            None => Err("no page takes the saves".to_string()),
-        };
-        let saved = match delivered {
+    /// Deliver through a connected embedding page; `None` leaves an unhosted save to the picker.
+    // //// Neoffice — built natively too, where upstream has it for the web and its unit tests only: `save_then` calls it on every
+    // platform, so that the integration tests save as a page's document does. The page answers `pdfcraft:saved { name, ok, error }`,
+    // which upstream's bridge doesn't have: the document counts as saved once handed over, and a refusal undoes that (`host_saves`).
+    pub(super) fn save_to_host(&mut self, ctx: &egui::Context, id: DocId, name: &str, target: SaveTarget) -> Option<bool> {
+        self.host_save.as_ref()?;
+        let Some((_, bytes)) = self.document_bytes(ctx, id, target, None) else { return Some(false) };
+        let result = self.host_save.as_ref()?(name, &bytes, target != SaveTarget::InPlace);
+        match result {
+            Ok(()) if target == SaveTarget::Copy => Some(true),
+            // //// Neoffice — after Apply redactions the name stays the redacted copy's (`redactions_applied` is kept, as
+            // `redactions_downloaded`), so a later Save never hands the page its original's name. Upstream clears it.
             Ok(()) => {
                 let applied: Vec<usize> = self.views.iter().filter(|v| v.id == id).map(|v| v.redactions_applied).collect();
                 let saved = self.finish_save(ctx, id, bytes, None);
@@ -286,18 +294,13 @@ impl PdfCraftApp {
                     view.redactions_applied = applied;
                     view.redactions_downloaded = applied;
                 }
-                saved
+                Some(saved)
             }
             Err(e) => {
-                self.notify_fmt("Couldn't save {name}: {e}", &[("name", &file_name), ("e", &e)]);
-                false
+                self.notify_fmt("Couldn't save {name}: {e}", &[("name", name), ("e", &e)]);
+                Some(false)
             }
-        };
-        let then = if saved { pending.after.take() } else { pending.failed.take() };
-        if let Some(then) = then {
-            then(self, ctx);
         }
-        saved
     }
 
     /// The browser's save picker answered: where the bytes went, a failure or a cancel.

@@ -151,4 +151,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: feu clic per plegar, clic dret per editar"),
     ("{name}: Click to expand", "{name}: feu clic per desplegar"),
     ("This document contains 1 interactive form field.", "Aquest document conté 1 camp de formulari interactiu."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "Mode de pantalla completa amb la barra de menús"),
+    ("Calculating…", "S'està calculant…"),
+    ("Space usage is unavailable for this file.", "No es pot mostrar l'ús de l'espai d'aquest fitxer."),
+    ("My stamps", "Els meus segells"),
+    ("Show/Hide", "Mostrar/ocultar"),
 ];

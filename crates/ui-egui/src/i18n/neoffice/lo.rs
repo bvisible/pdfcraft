@@ -124,4 +124,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: ຄລິກເພື່ອຫຍໍ້, ຄລິກຂວາເພື່ອແກ້ໄຂ"),
     ("{name}: Click to expand", "{name}: ຄລິກເພື່ອຂະຫຍາຍ"),
     ("This document contains 1 interactive form field.", "ເອກະສານນີ້ມີຊ່ອງຟອມແບບໂຕ້ຕອບ 1 ຊ່ອງ."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "ໂໝດເຕັມຈໍພ້ອມແຖບເມນູ"),
+    ("Calculating…", "ກຳລັງຄຳນວນ…"),
+    ("Space usage is unavailable for this file.", "ບໍ່ສາມາດສະແດງການນຳໃຊ້ພື້ນທີ່ຂອງໄຟລ໌ນີ້ໄດ້."),
+    ("My stamps", "ກາປະທັບຂອງຂ້ອຍ"),
+    ("Show/Hide", "ສະແດງ/ເຊື່ອງ"),
 ];

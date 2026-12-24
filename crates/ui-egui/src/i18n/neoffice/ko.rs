@@ -142,4 +142,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: 클릭하여 접기, 마우스 오른쪽 버튼을 클릭하여 편집"),
     ("{name}: Click to expand", "{name}: 클릭하여 펼치기"),
     ("This document contains 1 interactive form field.", "이 문서에는 대화형 양식 필드가 1개 있습니다."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "메뉴 막대가 있는 전체 화면 모드"),
+    ("Calculating…", "계산 중…"),
+    ("Space usage is unavailable for this file.", "이 파일의 공간 사용량을 표시할 수 없습니다."),
+    ("My stamps", "내 스탬프"),
+    ("Show/Hide", "표시/숨기기"),
 ];

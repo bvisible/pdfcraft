@@ -142,4 +142,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: klikoni për ta palosur, klikoni djathtas për ta redaktuar"),
     ("{name}: Click to expand", "{name}: klikoni për ta zgjeruar"),
     ("This document contains 1 interactive form field.", "Ky dokument përmban një fushë interaktive formulari."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "Modaliteti me ekran të plotë me shiritin e menusë"),
+    ("Calculating…", "Po llogaritet…"),
+    ("Space usage is unavailable for this file.", "Përdorimi i hapësirës nuk është i disponueshëm për këtë skedar."),
+    ("My stamps", "Vulat e mia"),
+    ("Show/Hide", "Shfaq/Fshih"),
 ];

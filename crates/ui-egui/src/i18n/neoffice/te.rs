@@ -124,4 +124,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: కుదించడానికి క్లిక్ చేయండి, సవరించడానికి కుడి-క్లిక్ చేయండి"),
     ("{name}: Click to expand", "{name}: విస్తరించడానికి క్లిక్ చేయండి"),
     ("This document contains 1 interactive form field.", "ఈ పత్రంలో 1 ఇంటరాక్టివ్ ఫారమ్ ఫీల్డ్ ఉంది."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "మెనూ బార్‌తో పూర్తి స్క్రీన్ మోడ్"),
+    ("Calculating…", "లెక్కిస్తోంది…"),
+    ("Space usage is unavailable for this file.", "ఈ ఫైల్ కోసం స్థల వినియోగం అందుబాటులో లేదు."),
+    ("My stamps", "నా స్టాంప్‌లు"),
+    ("Show/Hide", "చూపు/దాచు"),
 ];

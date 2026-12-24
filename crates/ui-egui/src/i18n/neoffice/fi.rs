@@ -142,4 +142,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: napsauta tiivistääksesi, oikea napsautus muokataksesi"),
     ("{name}: Click to expand", "{name}: napsauta laajentaaksesi"),
     ("This document contains 1 interactive form field.", "Tässä asiakirjassa on 1 interaktiivinen lomakekenttä."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "Koko näytön tila valikkopalkilla"),
+    ("Calculating…", "Lasketaan…"),
+    ("Space usage is unavailable for this file.", "Tilankäyttöä ei ole saatavilla tälle tiedostolle."),
+    ("My stamps", "Omat leimat"),
+    ("Show/Hide", "Näytä/piilota"),
 ];

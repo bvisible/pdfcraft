@@ -157,4 +157,11 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("{name}: Click to collapse, right-click to edit", "{name}: kattintson az összecsukáshoz, jobb gombbal a szerkesztéshez"),
     ("{name}: Click to expand", "{name}: kattintson a kibontáshoz"),
     ("This document contains 1 interactive form field.", "Ez a dokumentum 1 interaktív űrlapmezőt tartalmaz."),
+    // upstream's words of 0.23.2 (the View menu, the space audit, the stamps' category) that craft-i18n has no row for, or not in
+    // every language. Haiku, 24.12.2026.
+    ("Full screen mode with menu bar", "Teljes képernyő menüsorral"),
+    ("Calculating…", "Számítás…"),
+    ("Space usage is unavailable for this file.", "A helyfoglalás ehhez a fájlhoz nem érhető el."),
+    ("My stamps", "Saját bélyegzőim"),
+    ("Show/Hide", "Megjelenítés/elrejtés"),
 ];
