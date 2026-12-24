@@ -26,6 +26,10 @@ picture of what is ours and why.
   Upstream's copy that leaves the document unsaved (`SaveTarget::Copy`) comes with it. Upstream still has **no answer to a save**: its
   document counts as saved whatever the page did, so our bridge (`apps/pdfcraft-web/src/host.rs`) and `host_saves` stay. Upstream reads the
   browser's clock itself (`platform::wall_time`): our two changes in the comments panel and in Combine files are gone.
+- **Carried from upstream's `main` after `v0.23.2`** (2026-12-24, drop at the merge that contains them): `4871cd86` and `b445a71a`, the
+  text of the pages in the browser (since 0.23.1 the web build never read it: no text selection, no highlight on text, no search
+  result, no copy), marked in `canvas.rs`, `canvas/cache.rs` and `canvas/tests.rs`; `deb20c39` and `285e9f90`, `Cargo.lock` only (`p521`,
+  `ecdsa`, `serde`, `pin-project-lite`: advisories RUSTSEC-2026-0649, 0650, 0659 and 0662).
 - **What the 0.21 to 0.23.1 merge had to carry over by hand**: upstream rebuilt the interface on craft-libs's framework (`craft`
   facade: `AppShell`, `TitleBar`, the dock, `TabStrip`, `CommandPalette`, `PreferencesWindow`, typed settings in `app/settings.rs`) and
   deleted `theme.rs`, `widgets.rs`, `dialogs/palette.rs` and the tab strip of `chrome.rs`, so every guard below sits again where upstream's
