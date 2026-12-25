@@ -735,6 +735,7 @@ fn perform(app: &mut PdfCraftApp, outputs: Vec<Output>, ctx: &egui::Context, bus
 }
 
 /// Whether an action recognizes text (OCR), alone or as a step of a batch.
+#[cfg(any(test, target_arch = "wasm32"))]
 fn recognizes_text(kind: &DocActionKind) -> bool {
     let reads = |command: &str| tool_for(command).is_ok_and(|tool| matches!(tool.name, "ocr_recognize" | "ocr_words"));
     match kind {
