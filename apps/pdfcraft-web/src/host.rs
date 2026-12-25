@@ -11,8 +11,7 @@
 //! `type`:
 //!
 //! - `pdfcraft:ready` (to the parent): the app is listening; send files now.
-//! - `pdfcraft:open` (from the parent): `{ name, bytes, id?, readOnly? }` (`id`: the page's name for the file, `readOnly`: the
-//!   person may only view it, both for Nora's pane), where `bytes` is an `ArrayBuffer` or
+//! - `pdfcraft:open` (from the parent): `{ name, bytes, id? }` (`id`: the page's name for the file, for Nora's pane), where `bytes` is an `ArrayBuffer` or
 //!   `Uint8Array` holding a PDF. It opens in a tab, like a `?file=` URL; a file over [`MAX_OPEN_BYTES`] is refused
 //!   before it is copied.
 //! - `pdfcraft:save` (to the parent): `{ name, saveAs, bytes }` when the user saves; `bytes` is
@@ -134,9 +133,8 @@ impl Bridge {
                 );
                 return;
             }
-            // //// Neoffice — the page's name for the file (the Drive's file id) and whether it is only to view, for Nora's pane.
-            let read_only = js_sys::Reflect::get(&data, &JsValue::from_str("readOnly")).ok().and_then(|v| v.as_bool()).unwrap_or(false);
-            *file.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((name.clone(), string(&data, "id"), read_only));
+            // //// Neoffice — the page's name for the file (the Drive's file id), for Nora's pane.
+            *file.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((name.clone(), string(&data, "id")));
             // The intake wakes the app.
             opens.open_bytes(name, Arc::from(view.to_vec()));
         });
