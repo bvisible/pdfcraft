@@ -1163,7 +1163,8 @@ impl PdfCraftApp {
             || v.session.forms.focus.as_ref().is_some_and(|f| crate::forms_ui::draft_edit(f, &doc.form).is_some())
             || v.session.fill_text.as_ref().is_some_and(|t| !t.text.trim().is_empty())
             || new_text_typed(v)
-            || v.session.line_editor.as_ref().map_or_else(|| false, |ed| ed.has_unsaved_text())
+            // //// Neoffice — carried from upstream after v0.23.2 (e8577e80): a Rust 1.101 lint, dropped at the merge that brings it.
+            || v.session.line_editor.as_ref().is_some_and(|ed| ed.has_unsaved_text())
     }
 }
 

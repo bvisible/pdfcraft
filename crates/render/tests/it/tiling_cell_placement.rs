@@ -83,7 +83,8 @@ fn blue_centroid(page: &Page, cx: f64, cy: f64, radius: f64) -> Option<((f64, f6
             sy += w * py;
         }
     }
-    (sum > 0.0).then(|| ((sx / sum, sy / sum), sum))
+    // //// Neoffice — carried from upstream after v0.23.2 (e8577e80): a Rust 1.101 lint, dropped at the merge that brings it.
+    (sum > 0.0).then_some(((sx / sum, sy / sum), sum))
 }
 
 /// Checks every cell `(k, m)` whose blue square's centre falls in the page rectangle `area`
