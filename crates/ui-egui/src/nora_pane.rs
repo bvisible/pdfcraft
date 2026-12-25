@@ -57,8 +57,10 @@ use crate::i18n::{self, fmt};
 /// The most characters of the selection told to Nora with a message; she reads the document herself when she needs more.
 const MAX_SELECTION_CHARS: usize = 2_000;
 
-/// The most characters of the document told to Nora when she reads it (as in WordCraft).
-const MAX_OBSERVED_CHARS: usize = 50_000;
+/// The most characters of the document told to Nora when she reads it, the selection's taken off. Her engine cuts a tool's
+/// answer at 8,000 characters, from its end, where the instructions for this editor are (`how_to`, some 3,000): with more
+/// text than this she never read them, nor learned that the text was cut (24.12.2026). She reads on with `text_extract`.
+const MAX_OBSERVED_CHARS: usize = 4_000;
 
 /// The most pages one reading extracts: the rest of a long document is hers to read with `text_extract`.
 const MAX_OBSERVED_PAGES: usize = 50;
@@ -714,7 +716,9 @@ fn perform(app: &mut PdfCraftApp, outputs: Vec<Output>, ctx: &egui::Context, bus
             match output {
                 Output::Http(request) => next.extend(send(app, request)),
                 // Behind the ones that already wait, too, so that they keep their order.
-                Output::Document(call) if busy || !app.nora.waiting.is_empty() => app.nora.waiting.push(call),
+                Output::Document(call) if busy || !app.nora.waiting.is_empty() || waits_for_models(app, &call.kind) => {
+                    app.nora.waiting.push(call);
+                }
                 Output::Document(call) => {
                     let result = run_document(app, &call.kind);
                     next.extend(app.nora.session.handle(Input::DocumentResult { id: call.id, result }));
@@ -728,6 +732,37 @@ fn perform(app: &mut PdfCraftApp, outputs: Vec<Output>, ctx: &egui::Context, bus
         }
         queue = next;
     }
+}
+
+/// Whether an action recognizes text (OCR), alone or as a step of a batch.
+fn recognizes_text(kind: &DocActionKind) -> bool {
+    let reads = |command: &str| tool_for(command).is_ok_and(|tool| matches!(tool.name, "ocr_recognize" | "ocr_words"));
+    match kind {
+        DocActionKind::Execute { command, .. } => reads(command),
+        DocActionKind::Batch { commands } => commands.iter().any(|step| reads(&step.command)),
+        _ => false,
+    }
+}
+
+/// The browser downloads the text recognition models the first time they are needed (Recognize Text does it): an action
+/// of Nora's that reads a scan starts the download and waits for it with the others. After a failed one it runs, and says
+/// that the models are missing.
+#[cfg(target_arch = "wasm32")]
+fn waits_for_models(app: &PdfCraftApp, kind: &DocActionKind) -> bool {
+    use crate::ocr_web::{State, start, state};
+    if !recognizes_text(kind) || pdfcraft_engine::ocr::engine_unavailable_reason(pdfcraft_engine::ocr::EngineChoice::Ocrs).is_none() {
+        return false;
+    }
+    if state() == State::NotStarted {
+        start(app.wake.clone());
+    }
+    state() == State::Loading
+}
+
+/// The desktop's models are files installed with the app: there is nothing to wait for.
+#[cfg(not(target_arch = "wasm32"))]
+fn waits_for_models(_app: &PdfCraftApp, _kind: &DocActionKind) -> bool {
+    false
 }
 
 /// The active document and its generation: the state Nora's changes are compared with.
@@ -1153,15 +1188,16 @@ fn observe(app: &mut PdfCraftApp) -> Result<Value, String> {
     let visible: Vec<usize> = view.visible_page_rects().into_iter().map(|(page, _)| page).filter(|page| *page < count).collect();
     let order = reading_order(count, &visible, current);
     let allowed = doc.allows_copying();
+    let selection: String =
+        if allowed { view.selected_text().unwrap_or_default().chars().take(MAX_SELECTION_CHARS).collect() } else { String::new() };
+    let room = MAX_OBSERVED_CHARS - selection.chars().count();
     let (text, read, truncated) = if allowed {
         let mut pages = Pages::new(doc, view);
         let texts = order.into_iter().map(|page| (page, pages.text(page).map(|t| t.plain_text()).unwrap_or_default()));
-        assemble(texts, count, current, &visible, MAX_OBSERVED_CHARS, MAX_OBSERVED_PAGES)
+        assemble(texts, count, current, &visible, room, MAX_OBSERVED_PAGES)
     } else {
         (String::new(), 0, count > 0)
     };
-    let selection: String =
-        if allowed { view.selected_text().unwrap_or_default().chars().take(MAX_SELECTION_CHARS).collect() } else { String::new() };
     let mut visible: Vec<usize> = visible.into_iter().map(|page| page + 1).collect();
     visible.sort_unstable();
     visible.dedup();
@@ -2016,6 +2052,26 @@ mod tests {
         let mut app = open(pdf(&many));
         let seen = run(&mut app, DocActionKind::Observe).unwrap();
         assert_eq!((seen["pagesRead"].clone(), seen["textTruncated"].clone()), (json!(MAX_OBSERVED_PAGES), json!(true)));
+    }
+
+    #[test]
+    fn a_long_document_and_a_selection_leave_room_for_the_editor_s_instructions() {
+        let line = "a line of the contract, long enough to weigh. ".repeat(3);
+        let lines: Vec<&str> = vec![line.as_str(); 30];
+        let pages: Vec<&[&str]> = vec![lines.as_slice(); 20];
+        let mut app = open(pdf(&pages));
+        let seen = run(&mut app, DocActionKind::Observe).unwrap();
+        assert_eq!(seen["textTruncated"], json!(true));
+        // Her engine keeps 8,000 characters of the whole answer; the editor's instructions take some 3,000 of them.
+        assert!(seen.to_string().chars().count() < 4_700, "{}", seen.to_string().chars().count());
+    }
+
+    #[test]
+    fn the_actions_that_read_a_scan_are_known_alone_and_in_a_batch() {
+        assert!(recognizes_text(&exec("ocr_recognize", json!({ "pages": [1] }))));
+        assert!(recognizes_text(&DocActionKind::Batch { commands: vec![step("page_rotate", json!({})), step("ocr_recognize", json!({}))] }));
+        assert!(!recognizes_text(&exec("text_extract", json!({}))));
+        assert!(!recognizes_text(&DocActionKind::Observe));
     }
 
     #[test]
