@@ -1551,6 +1551,19 @@ fn send(app: &mut PdfCraftApp, request: HttpRequest) -> Vec<Output> {
     }
 }
 
+// //// Neoffice — the Drive's id of the open document: without it no gesture on the file (file it, scan it, send it) finds
+// //// it on the server, which reads it again under the person's rights and never believes it as it comes.
+/// The id the hosting page gave the open document: the page's last file, when the document is that file (its name), and
+/// only an id that reads as one ([`DocumentInfo::file_id`]).
+fn named_file(app: &PdfCraftApp, name: &str) -> Option<String> {
+    let (sent, id) = app.nora_file.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()?;
+    let sent = std::path::Path::new(&sent).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or(sent);
+    if sent != name {
+        return None;
+    }
+    DocumentInfo::file_id(&id?)
+}
+
 /// Where the person is: the editor, the document's name and page count, and the selected text (none from a document whose
 /// security forbids copying its text).
 fn context_of(app: &PdfCraftApp) -> PageContext {
@@ -1561,7 +1574,7 @@ fn context_of(app: &PdfCraftApp) -> PageContext {
         .filter(|text| !text.trim().is_empty() && doc.allows_copying())
         .map(|text| Selection { text: text.chars().take(MAX_SELECTION_CHARS).collect() });
     let pages = u32::try_from(doc.info.pages.len()).ok();
-    PageContext::editor(AppKind::Pdf, DocumentInfo { name: doc.name.clone(), id: None, pages, selection })
+    PageContext::editor(AppKind::Pdf, DocumentInfo { name: doc.name.clone(), id: named_file(app, &doc.name), pages, selection })
 }
 
 /// The words of the pane in the interface language. The panel draws its own head (Nora's sphere and her name), so the title
@@ -1742,6 +1755,19 @@ mod tests {
     /// The document most tests work on: two pages, the first current.
     fn document() -> PdfCraftApp {
         open(pdf(&[&["Hello big world", "one two one"], &["Second page", "one more"]]))
+    }
+
+    // //// Neoffice — the Drive's id goes with the document it came with, and with no other.
+    #[test]
+    fn the_page_s_file_id_goes_with_the_document_it_names_and_no_other() {
+        let app = document();
+        assert_eq!(context_of(&app).document.id, None, "a page that named nothing");
+        *app.nora_file.lock().unwrap() = Some(("doc.pdf".into(), Some("3fcaa7893c".into())));
+        assert_eq!(context_of(&app).document.id, Some("3fcaa7893c".into()));
+        *app.nora_file.lock().unwrap() = Some(("other.pdf".into(), Some("3fcaa7893c".into())));
+        assert_eq!(context_of(&app).document.id, None, "another file's id");
+        *app.nora_file.lock().unwrap() = Some(("doc.pdf".into(), Some("../x".into())));
+        assert_eq!(context_of(&app).document.id, None, "not an id");
     }
 
     /// A host that records the calls and lets the test answer them; the pane is open.

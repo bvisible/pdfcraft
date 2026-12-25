@@ -11,7 +11,7 @@
 //! `type`:
 //!
 //! - `pdfcraft:ready` (to the parent): the app is listening; send files now.
-//! - `pdfcraft:open` (from the parent): `{ name, bytes }`, where `bytes` is an `ArrayBuffer` or
+//! - `pdfcraft:open` (from the parent): `{ name, bytes, id? }` (`id`: the page's name for the file, for Nora's pane), where `bytes` is an `ArrayBuffer` or
 //!   `Uint8Array` holding a PDF. It opens in a tab, like a `?file=` URL; a file over [`MAX_OPEN_BYTES`] is refused
 //!   before it is copied.
 //! - `pdfcraft:save` (to the parent): `{ name, saveAs, bytes }` when the user saves; `bytes` is
@@ -95,7 +95,7 @@ impl Bridge {
 
     /// Hear `pdfcraft:open` from the parent and hand the file to the app's intake, like a `?file=` download.
     // //// Neoffice — also hears `pdfcraft:saved`: `refused` takes the parent's `ok: false` answers to a save.
-    pub fn listen(&self, opens: IntakeSender, refused: pdfcraft_ui_egui::RefusedSaves, ctx: egui::Context) {
+    pub fn listen(&self, opens: IntakeSender, refused: pdfcraft_ui_egui::RefusedSaves, file: pdfcraft_ui_egui::NoraFile, ctx: egui::Context) {
         let parent = self.parent.clone();
         let origin = self.origin.clone();
         let on_message = Closure::<dyn FnMut(web_sys::MessageEvent)>::new(move |event: web_sys::MessageEvent| {
@@ -133,6 +133,8 @@ impl Bridge {
                 );
                 return;
             }
+            // //// Neoffice — the page's name for the file (the Drive's file id), for Nora's pane.
+            *file.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((name.clone(), string(&data, "id")));
             // The intake wakes the app.
             opens.open_bytes(name, Arc::from(view.to_vec()));
         });

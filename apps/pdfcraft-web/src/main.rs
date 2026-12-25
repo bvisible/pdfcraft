@@ -109,7 +109,7 @@ fn main() {
                         }
                         // //// Neoffice — the parent's files go to the app's intake; its answers to a save (`pdfcraft:saved`) to
                         // `refused_saves`; the saves themselves to the page (`host_save`).
-                        bridge.listen(opens.clone(), app.refused_saves.clone(), cc.egui_ctx.clone());
+                        bridge.listen(opens.clone(), app.refused_saves.clone(), app.nora_file.clone(), cc.egui_ctx.clone());
                         app.host_save = Some(bridge.save_fn());
                         app.host_dirty = Some(bridge.dirty_fn());
                         // //// Neoffice — the page hears that a file it sent did not open, and shows its card over the Home page.

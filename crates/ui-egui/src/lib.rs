@@ -140,7 +140,7 @@ use dialogs::word_count_ui;
 pub use home::folders_ui;
 // //// Neoffice — and the hooks of our host bridge (`HostSaveFn`, `HostOpenFailedFn`) and the connection of the Nora pane
 // (`NoraHttpFn`, `NoraInbox`, hooks.rs).
-pub use hooks::{HostDirtyFn, HostOpenFailedFn, HostSaveFn, NoraHttpFn, NoraInbox};
+pub use hooks::{HostDirtyFn, HostOpenFailedFn, HostSaveFn, NoraFile, NoraHttpFn, NoraInbox};
 // //// Neoffice — what a host sends to Nora and gets back.
 pub use craft_nora::{HttpRequest, HttpResponse};
 use menus::tab_context;
@@ -570,6 +570,8 @@ pub struct PdfCraftApp {
     // where the editor would stay on its Home page behind a notice that fades (a damaged PDF in the Drive of the Suite).
     /// Told when a file the embedding page sent (the file intake's bytes) could not be opened, beside the notice.
     pub host_open_failed: Option<HostOpenFailedFn>,
+    // //// Neoffice — see `NoraFile`; empty outside an embedding page.
+    pub nora_file: NoraFile,
     // //// Neoffice — added field: a hosting page hides the links to upstream's community (Discord).
     /// Hide the links to upstream's community: the title bar's button, the Home page's card, the Discord command (web host).
     pub hide_community: bool,

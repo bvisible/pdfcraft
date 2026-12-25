@@ -426,6 +426,8 @@ impl PdfCraftApp {
             host_dirty: None,
             // //// Neoffice — see `host_open_failed` (our `?host=parent` bridge).
             host_open_failed: None,
+            // //// Neoffice — see `NoraFile`.
+            nora_file: crate::NoraFile::default(),
             // //// Neoffice — see `hide_community` and `host_saves`.
             hide_community: false,
             host_owns_documents: false,

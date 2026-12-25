@@ -17,3 +17,7 @@ pub type HostOpenFailedFn = Box<dyn Fn(&str, &str)>;
 pub type NoraHttpFn = Box<dyn Fn(craft_nora::HttpRequest)>;
 /// The answers to the Nora pane's calls, delivered asynchronously by the host.
 pub type NoraInbox = std::sync::Arc<std::sync::Mutex<Vec<craft_nora::HttpResponse>>>;
+
+// //// Neoffice — the file the embedding page last sent: its name and the page's id for it (the Drive's file id), which
+// //// Nora's pane names to the server (`PdfCraftApp::nora_file`).
+pub type NoraFile = std::sync::Arc<std::sync::Mutex<Option<(String, Option<String>)>>>;
