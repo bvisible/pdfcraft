@@ -466,9 +466,15 @@ pub(crate) fn launcher(ui: &mut Ui, open: bool) -> bool {
 }
 
 /// Nora's button was clicked: the pane opens or closes, and the browser remembers it.
+///
+/// A side panel already open gives its place to the pane as it opens: with both, the page was left at 12 % in a 1440-point
+/// window (as for a panel that would open by itself beside Nora, `run_edit_command`). It is still one click away.
 pub(crate) fn toggle(app: &mut PdfCraftApp) {
     let open = !app.nora_pane;
     app.nora_pane = open;
+    if open {
+        app.set_right(None);
+    }
     PaneMemory::new(MEMORY).remember(open);
 }
 
@@ -812,6 +818,15 @@ fn change(app: &mut PdfCraftApp, kind: &DocActionKind) -> Result<Value, String> 
     let result = apply(app, kind);
     let after = generation(app);
     match result {
+        // Ran, and put back: only the document says whether a command changes it. The page stores nothing from a person who
+        // may only view the file, so Nora would announce a change that is lost (25.12.2026).
+        Ok(_) if after != before && only_viewed(app) => {
+            if let Err(e) = app.session.restore(checkpoint) {
+                log::error!("the document could not be put back after a change in a file only to view: {e}");
+            }
+            refresh(app, id);
+            Err(VIEW_ONLY.into())
+        }
         Ok(mut value) => {
             let steps = usize::try_from(after.saturating_sub(before)).unwrap_or(usize::MAX);
             if steps == 0 {
@@ -832,6 +847,15 @@ fn change(app: &mut PdfCraftApp, kind: &DocActionKind) -> Result<Value, String> 
             Err(error)
         }
     }
+}
+
+/// What Nora is told of a file the person may only view.
+const VIEW_ONLY: &str = "This file was shared with the person for viewing only: nothing was changed, and no change can be saved.";
+
+/// Whether the hosting page said that the person may only view the open document.
+fn only_viewed(app: &PdfCraftApp) -> bool {
+    let Some((_, id)) = app.active_ids() else { return false };
+    app.session.get(id).and_then(|doc| sent_file(app, &doc.name)).is_some_and(|(_, read_only)| read_only)
 }
 
 /// Marks a result as one that changed nothing: Nora's Undo then has nothing of it to take back.
@@ -1219,6 +1243,12 @@ fn observe(app: &mut PdfCraftApp) -> Result<Value, String> {
         "editable": doc.read_only_reason.is_none(),
         "unsaved": doc.dirty,
     });
+    if only_viewed(app)
+        && let Some(map) = seen.as_object_mut()
+    {
+        map.insert("editable".into(), json!(false));
+        map.insert("read_only_reason".into(), json!(VIEW_ONLY));
+    }
     if !allowed && let Some(map) = seen.as_object_mut() {
         map.insert("textRefused".into(), json!(crate::copy_refused()));
     }
@@ -1464,6 +1494,9 @@ fn render_page(app: &mut PdfCraftApp, page: u32, scale: f64) -> Result<Value, St
 /// (the hosting page, a dialog, or a download). The person said yes first.
 fn save(app: &mut PdfCraftApp) -> Result<Value, String> {
     let (_, id) = app.active_ids().ok_or_else(no_document)?;
+    if only_viewed(app) {
+        return Err(VIEW_ONLY.into());
+    }
     let name = app.session.get(id).map(|d| d.name.clone()).ok_or_else(no_document)?;
     // What the save says (a notice posted while it runs) is the reason a refused one gives.
     let shown = app.last_notice.take();
@@ -1561,12 +1594,14 @@ fn send(app: &mut PdfCraftApp, request: HttpRequest) -> Vec<Output> {
 /// The id the hosting page gave the open document: the page's last file, when the document is that file (its name), and
 /// only an id that reads as one ([`DocumentInfo::file_id`]).
 fn named_file(app: &PdfCraftApp, name: &str) -> Option<String> {
-    let (sent, id) = app.nora_file.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()?;
+    DocumentInfo::file_id(&sent_file(app, name)?.0?)
+}
+
+/// What the hosting page said of the document `name`, when it is the last file it sent: its id, and whether it is only to view.
+fn sent_file(app: &PdfCraftApp, name: &str) -> Option<(Option<String>, bool)> {
+    let (sent, id, read_only) = app.nora_file.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()?;
     let sent = std::path::Path::new(&sent).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or(sent);
-    if sent != name {
-        return None;
-    }
-    DocumentInfo::file_id(&id?)
+    (sent == name).then_some((id, read_only))
 }
 
 /// Where the person is: the editor, the document's name and page count, and the selected text (none from a document whose
@@ -1767,12 +1802,38 @@ mod tests {
     fn the_page_s_file_id_goes_with_the_document_it_names_and_no_other() {
         let app = document();
         assert_eq!(context_of(&app).document.id, None, "a page that named nothing");
-        *app.nora_file.lock().unwrap() = Some(("doc.pdf".into(), Some("3fcaa7893c".into())));
+        *app.nora_file.lock().unwrap() = Some(("doc.pdf".into(), Some("3fcaa7893c".into()), false));
         assert_eq!(context_of(&app).document.id, Some("3fcaa7893c".into()));
-        *app.nora_file.lock().unwrap() = Some(("other.pdf".into(), Some("3fcaa7893c".into())));
+        *app.nora_file.lock().unwrap() = Some(("other.pdf".into(), Some("3fcaa7893c".into()), false));
         assert_eq!(context_of(&app).document.id, None, "another file's id");
-        *app.nora_file.lock().unwrap() = Some(("doc.pdf".into(), Some("../x".into())));
+        *app.nora_file.lock().unwrap() = Some(("doc.pdf".into(), Some("../x".into()), false));
         assert_eq!(context_of(&app).document.id, None, "not an id");
+    }
+
+    // //// Neoffice — a file shared for viewing only: Nora announced a highlight that was never stored (25.12.2026).
+    #[test]
+    fn nora_changes_nothing_in_a_file_the_person_may_only_view_and_says_why() {
+        let mut app = document();
+        *app.nora_file.lock().unwrap() = Some(("doc.pdf".into(), None, true));
+        let seen = run(&mut app, DocActionKind::Observe).unwrap();
+        assert_eq!((&seen["editable"], &seen["read_only_reason"]), (&json!(false), &json!(VIEW_ONLY)));
+        assert!(seen["text"].as_str().is_some_and(|t| t.contains("Hello big world")), "she still reads it: {seen}");
+        let highlight = json!({ "type": "highlight", "page": 1, "find": "Hello big world" });
+        for kind in [
+            exec("comment_add", highlight),
+            rotate(1),
+            DocActionKind::Batch { commands: vec![step("doc_info", json!({})), step("page_rotate", json!({ "pages": [1], "degrees": 90 }))] },
+            DocActionKind::TypeText { text: "A note".into(), paragraphs: false },
+            DocActionKind::Save,
+        ] {
+            assert_eq!(run(&mut app, kind.clone()).unwrap_err(), VIEW_ONLY, "{kind:?}");
+        }
+        assert!(!doc(&app).dirty && doc(&app).info.annotations.is_empty() && rotation(&app, 0) == 0, "as it was");
+        assert!(app.nora.changes.is_empty(), "nothing to undo");
+        assert!(run(&mut app, exec("text_find", json!({ "query": "one" }))).is_ok(), "a reading runs");
+        // Another document of the window is not the file the page sent.
+        *app.nora_file.lock().unwrap() = Some(("other.pdf".into(), None, true));
+        assert!(run(&mut app, rotate(1)).is_ok());
     }
 
     /// A host that records the calls and lets the test answer them; the pane is open.
@@ -2960,6 +3021,18 @@ mod tests {
             let left = text(&mut h);
             assert_eq!(left.as_str().is_some_and(|t| t.contains("Hello")), !applied, "{click}: {left}");
         }
+    }
+
+    #[test]
+    fn a_side_panel_gives_its_place_to_nora_s_pane_and_opens_again_when_asked() {
+        let mut app = document();
+        app.nora_pane = false;
+        app.choose_right_panel(Some(crate::RightPanel::Comments));
+        toggle(&mut app);
+        assert_eq!((app.nora_pane, app.right()), (true, None));
+        app.choose_right_panel(Some(crate::RightPanel::Comments));
+        toggle(&mut app);
+        assert_eq!((app.nora_pane, app.right()), (false, Some(crate::RightPanel::Comments)), "closing Nora closes nothing else");
     }
 
     /// The words of what Nora is doing, of the empty page and of the microphone are the interface's, and say PDF.
