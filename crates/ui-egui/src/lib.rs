@@ -140,7 +140,7 @@ use dialogs::word_count_ui;
 pub use home::folders_ui;
 // //// Neoffice — and the hooks of our host bridge (`HostSaveFn`, `HostOpenFailedFn`) and the connection of the Nora pane
 // (`NoraHttpFn`, `NoraInbox`, hooks.rs).
-pub use hooks::{HostDirtyFn, HostOpenFailedFn, HostSaveFn, NoraFile, NoraHttpFn, NoraInbox};
+pub use hooks::{HostDirtyFn, HostOpenFailedFn, HostSaveFn, NoraFile, NoraHttpFn, NoraInbox, NoraOpenFn};
 // //// Neoffice — what a host sends to Nora and gets back.
 pub use craft_nora::{HttpRequest, HttpResponse};
 use menus::tab_context;
@@ -594,6 +594,8 @@ pub struct PdfCraftApp {
     // //// Neoffice — the host carries a dictation to the server (`nora.api.stt.transcribe`, with the person's credentials):
     // the pane then offers its microphone, where the browser can record. Off for every other build.
     pub nora_dictation: bool,
+    // //// Neoffice — the pane's links, see `NoraOpenFn`; none where the host opens no page.
+    pub nora_open: Option<NoraOpenFn>,
     /// The conversation with Nora, and what she changed in the documents.
     pub(crate) nora: nora_pane::NoraState,
     /// Requests from the operating system, polled at the start of every frame's logic (macOS Apple

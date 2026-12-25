@@ -53,6 +53,11 @@ pub fn offered() -> bool {
 
 /// The host's own way to Nora, when it offers one: the window that offers it, and the function.
 fn host_call() -> Option<(JsValue, js_sys::Function)> {
+    host_function("pdfcraftNoraCall")
+}
+
+/// The function `name` of the page, or of the page of the same origin that frames it: the window that offers it, and it.
+fn host_function(name: &str) -> Option<(JsValue, js_sys::Function)> {
     let window = web_sys::window()?;
     let own = JsValue::from(window.clone());
     let mut windows = vec![own.clone()];
@@ -63,7 +68,7 @@ fn host_call() -> Option<(JsValue, js_sys::Function)> {
             windows.push(parent);
         }
     }
-    windows.into_iter().find_map(|w| get(&w, "pdfcraftNoraCall").filter(JsValue::is_function).map(|f| (w, js_sys::Function::from(f))))
+    windows.into_iter().find_map(|w| get(&w, name).filter(JsValue::is_function).map(|f| (w, js_sys::Function::from(f))))
 }
 
 /// Whether the page, or the page of the same origin that frames it, sets `name` to `true`.
@@ -99,6 +104,15 @@ pub fn connect(app: &mut PdfCraftApp, origin: String, ctx: egui::Context) {
     // on the page or the page that frames the editor; the pane then offers its microphone, where the browser can record.
     // An older host never sets it: no microphone that would send nowhere.
     app.nora_dictation = host_flag("pdfcraftNoraDictation");
+    // //// Neoffice — the page that knows the instance opens its pages for the pane (`pdfcraftNoraOpen(path)`: the Drive
+    // //// opens them in a new tab, on the person's click). The pane gives it a path craft-nora checked.
+    if let Some((owner, open)) = host_function("pdfcraftNoraOpen") {
+        app.nora_open = Some(Box::new(move |path: &str| {
+            if let Err(error) = open.call1(&owner, &JsValue::from_str(path)) {
+                eframe::web_sys::console::warn_1(&JsValue::from_str(&format!("PdfCraft: the page did not open {path}: {}", reason(error))));
+            }
+        }));
+    }
     let inbox: NoraInbox = Arc::new(Mutex::new(Vec::new()));
     app.nora_inbox = Some(inbox.clone());
     app.nora_http = Some(Box::new(move |request: HttpRequest| {

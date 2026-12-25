@@ -582,6 +582,8 @@ fn conversation(app: &mut PdfCraftApp, ui: &mut Ui) {
     app.nora.panel.correction_words = correction_words();
     // The microphone only where the host carries the recording to the server, and in the interface's language.
     app.nora.panel.dictation = app.nora_dictation;
+    // //// Neoffice — links only where the embedding page opens them.
+    app.nora.panel.open_links = app.nora_open.is_some();
     app.nora.session.set_language(i18n::current().code().split('-').next().unwrap_or("fr"));
     app.nora.panel.offline = app.nora_http.is_none().then(|| tl!("Nora isn't available in this version yet").to_string());
     // A card's answer is not carried here (`kept`): the card says so, in place of buttons that would do nothing.
@@ -725,9 +727,12 @@ fn perform(app: &mut PdfCraftApp, outputs: Vec<Output>, ctx: &egui::Context, bus
                     ctx.request_repaint();
                 }
                 Output::Changed => ctx.request_repaint(),
-                // A page of the instance to open: the panel offers no link nor card Open here (`open_links` is off), and
-                // NeoPDF's host has no way to open one yet.
-                Output::Open(_) => {}
+                // A page of the instance to open, on the person's click: the embedding page opens it.
+                Output::Open(path) => {
+                    if let Some(open) = &app.nora_open {
+                        open(&path);
+                    }
+                }
             }
         }
         queue = next;
@@ -1516,12 +1521,12 @@ fn undo(app: &mut PdfCraftApp) -> Result<Value, String> {
     Ok(json!({ "undone": change.steps }))
 }
 
-/// What the pane lets the panel ask of the conversation: not a card's answer nor a link's click. The panel of craft-libs
-/// draws the answer buttons of a card that waits for the person (a letter's template to confirm, an appointment to add, a
-/// mailbox to choose) and its links; NeoPDF's new Nora functions wait (24.10.2026), so here a card is only read and a
-/// link only its words.
+/// What the pane lets the panel ask of the conversation: not a card's answer. The panel of craft-libs draws the answer
+/// buttons of a card that waits for the person (a letter's template to confirm, an appointment to add, a mailbox to
+/// choose); NeoPDF's new Nora functions wait (24.10.2026), so here a card is only read. A link's click goes through
+/// (25.12.2026): what Nora files from the open document is found by its link.
 fn kept(action: &PanelAction) -> bool {
-    !matches!(action, PanelAction::AnswerCard { .. } | PanelAction::ChooseOnCard { .. } | PanelAction::OpenLink(_))
+    !matches!(action, PanelAction::AnswerCard { .. } | PanelAction::ChooseOnCard { .. })
 }
 
 /// The calls of the conversation the pane hands to the host: the thread, a message, the replies, Nora's actions and what
@@ -1594,7 +1599,7 @@ fn labels() -> NoraLabels {
         confirm_heading: tl!("Nora wants to:").to_string(),
         allow: tl!("Allow").to_string(),
         refuse: tl!("Refuse").to_string(),
-        // A card's Open: never drawn here (`open_links` stays off: NeoPDF's host opens no page of the instance yet).
+        // A card's Open: drawn only where the embedding page opens a page (`open_links`).
         open: tl!("Open").to_string(),
         describe,
     }
@@ -2849,13 +2854,13 @@ mod tests {
         assert_eq!(observation(&take(&outbox), "c1")["ok"], false, "Nora is told it did not run");
     }
 
-    /// A card's answer and a link's click never leave the pane: the panel's buttons for them are dropped, and a call that
-    /// is no call of the conversation is refused before the host sees it.
+    /// A card's answer never leaves the pane: the panel's buttons for it are dropped, and a call that is no call of the
+    /// conversation is refused before the host sees it. A link's click goes through, to the embedding page.
     #[test]
-    fn a_card_s_answer_and_a_link_never_leave_the_pane() {
+    fn a_card_s_answer_never_leaves_the_pane_and_a_link_does() {
         assert!(!kept(&PanelAction::AnswerCard { token: "t".into(), approve: true }));
         assert!(!kept(&PanelAction::ChooseOnCard { token: "t".into(), choice: "Boîte".into() }));
-        assert!(!kept(&PanelAction::OpenLink("/drive/f/x".into())));
+        assert!(kept(&PanelAction::OpenLink("/drive/f/x".into())));
         assert!(kept(&PanelAction::Send("Bonjour".into())) && kept(&PanelAction::Stop) && kept(&PanelAction::Undo));
 
         let mut app = document();

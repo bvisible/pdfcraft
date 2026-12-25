@@ -438,6 +438,7 @@ impl PdfCraftApp {
             nora_inbox: None,
             // //// Neoffice — no microphone until the host says it carries a dictation (`nora_dictation`).
             nora_dictation: false,
+            nora_open: None,
             nora: Default::default(),
             os_events: None,
             close_guard: None,
