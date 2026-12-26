@@ -149,4 +149,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "이 파일의 공간 사용량을 표시할 수 없습니다."),
     ("My stamps", "내 스탬프"),
     ("Show/Hide", "표시/숨기기"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "이 문서는 보기 전용으로 공유되었습니다: 읽고, 검색하고, 복사할 수 있지만 변경할 수는 없습니다.",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "매입 송장 만들기"),
+    ("Make an expense claim", "경비 청구 만들기"),
+    ("File it with a customer or a project", "고객 또는 프로젝트에 보관"),
 ];

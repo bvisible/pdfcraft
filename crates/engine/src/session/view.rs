@@ -261,6 +261,15 @@ impl Session {
         Ok(id)
     }
 
+    // //// Neoffice — added: a file its host shares « to view ». Upstream knows only documents it could not read for editing.
+    /// Lets the document be read but not changed: every edit is refused ([`EditError::ReadOnly`](crate::EditError::ReadOnly)),
+    /// while searching, copying and printing stay as they were.
+    pub fn set_view_only(&mut self, id: DocId, view_only: bool) {
+        if let Some(doc) = self.docs.iter_mut().find(|d| d.id == id) {
+            doc.view_only = view_only;
+        }
+    }
+
     /// Show or hide a layer (optional content group) for viewing. Returns `true` if it changed;
     /// callers must drop cached rasters and text for the document.
     pub fn set_layer_visible(&mut self, id: DocId, layer: usize, visible: bool) -> bool {

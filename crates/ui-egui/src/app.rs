@@ -428,6 +428,9 @@ impl PdfCraftApp {
             host_open_failed: None,
             // //// Neoffice — see `NoraFile`.
             nora_file: crate::NoraFile::default(),
+            // //// Neoffice — see the fields.
+            narrow: false,
+            tools_on_narrow: false,
             // //// Neoffice — see `hide_community` and `host_saves`.
             hide_community: false,
             host_owns_documents: false,
@@ -577,24 +580,39 @@ impl PdfCraftApp {
 
     /// Whether the dock has the Tools panel open; Read mode and the expanded All tools view hide it without closing it.
     pub fn left_open(&self) -> bool {
-        self.dock.layout().contains(&side_panels::PanelId::Tools)
+        // //// Neoffice — closed on a phone until the person opens it (`tools_on_narrow`).
+        self.dock.layout().contains(&side_panels::PanelId::Tools) && (!self.narrow || self.tools_on_narrow)
     }
 
     /// Opens or closes the Tools panel in the dock, the one record of it (L-136).
     pub fn set_left_open(&mut self, open: bool) {
+        // //// Neoffice — on a phone, only what the person does there: the workspace a wide window comes back to is kept.
+        if self.narrow {
+            self.tools_on_narrow = open;
+            if !open {
+                return;
+            }
+        }
         side_panels::set_panel_visible(self, side_panels::PanelId::Tools, open);
     }
 
     /// The app's root values for this frame: appearance mode, motion, interface scale and the
     /// interface language's direction. The one place the app's `RootEnv` is built.
     pub(crate) fn root_env(&self, ctx: &egui::Context) -> RootEnv {
-        static SIZES: std::sync::OnceLock<Arc<craft::theme::AppSizes>> = std::sync::OnceLock::new();
-        let sizes = SIZES.get_or_init(|| {
+        // //// Neoffice — two sets of sizes, upstream's and a phone's (below).
+        static SIZES: std::sync::OnceLock<[Arc<craft::theme::AppSizes>; 2]> = std::sync::OnceLock::new();
+        let [wide, on_a_phone] = SIZES.get_or_init(|| {
             let mut sizes = craft::theme::AppSizes::default();
             sizes.all.insert("typography.display.size".into(), craft::theme::SizeValue::Number(24.0));
             sizes.all.insert("typography.display.line_height".into(), craft::theme::SizeValue::Number(29.0));
-            Arc::new(sizes)
+            // //// Neoffice — upstream keeps 70 points clear at each side of a page for its floating toolbar, which is not
+            // shown on a phone (`narrow`): there the page has them, but for the width of the scroll bar.
+            let mut on_a_phone = sizes.clone();
+            on_a_phone.all.insert("space.inset.page_side".into(), craft::theme::SizeValue::Number(20.0));
+            [Arc::new(sizes), Arc::new(on_a_phone)]
         });
+        // //// Neoffice — asked of the window itself, not of the last frame's `narrow`: the page is placed once, at its top, never moved.
+        let sizes = if crate::host_guard::is_narrow(self, ctx) { on_a_phone } else { wide };
         let lang = i18n::Lang::from_pref(&self.language);
         let direction = if lang.rtl() { craft_i18n::Direction::Rtl } else { craft_i18n::Direction::Ltr };
         let system = craft::ui::runtime::env::system_text_scale(ctx).unwrap_or(1.0);

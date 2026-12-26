@@ -158,4 +158,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "Utilizarea spațiului nu este disponibilă pentru acest fișier."),
     ("My stamps", "Ștampilele mele"),
     ("Show/Hide", "Afișează/ascunde"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "Acest document vă este partajat doar pentru vizualizare: îl puteți citi, căuta în el și copia, dar nu îl puteți modifica.",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "Creează factura de achiziție"),
+    ("Make an expense claim", "Creează o notă de cheltuieli"),
+    ("File it with a customer or a project", "Arhivează la un client sau un proiect"),
 ];

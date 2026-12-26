@@ -387,6 +387,8 @@ impl Session {
             dirty: false,
             generation: 0,
             read_only_reason,
+            // //// Neoffice — see the field.
+            view_only: false,
             form: Arc::new(form),
             marker_scan: OnceLock::new(),
             links: OnceLock::new(),

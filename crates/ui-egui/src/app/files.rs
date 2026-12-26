@@ -380,6 +380,9 @@ impl PdfCraftApp {
         activate: bool,
     ) -> Result<DocId, String> {
         let id = self.session.commit_open(prepared);
+        // //// Neoffice — the hosting page's file, which the person may only read (`readOnly` of `pdfcraft:open`).
+        let read_only = self.host_gave_to_read(name);
+        self.session.set_view_only(id, read_only);
         self.password_prompt = None;
         // A tab opening in front leaves a portfolio's tab, whose file list gives the panel back:
         // the document a portfolio presents opens with the panels any other would.
@@ -406,7 +409,13 @@ impl PdfCraftApp {
             });
         // //// Neoffice — nor beside Nora's pane (see `run_edit_command`): the page of a document she had annotated, or that has
         // bookmarks, opened at 12 %.
-        let opens_with = if activate && self.right().is_none() && !self.right_panel_closed && opening_mode != Mode::Read && !self.nora_pane {
+        let opens_with = if activate
+            && self.right().is_none()
+            && !self.right_panel_closed
+            && opening_mode != Mode::Read
+            && !self.nora_pane
+            && !crate::host_guard::is_narrow(self, ctx)
+        {
             if !doc.info.annotations.is_empty() {
                 Some(RightPanel::Comments)
             // A full-screen document names its panel for outside full screen, and with
@@ -494,6 +503,10 @@ impl PdfCraftApp {
         } else if let Some(on) = self.session.take_js_highlight(id) {
             // The field highlight a form asks for isn't about the current document: now.
             self.script_highlight(id, on);
+        }
+        // //// Neoffice — said at once, before the person types something that would be lost.
+        if read_only {
+            self.notify(crate::host_guard::view_only_words());
         }
         Ok(id)
     }

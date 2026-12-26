@@ -317,7 +317,12 @@ impl PdfCraftApp {
                     }
                 }
                 let message = if matches!(edit, Edit::MoveObjects { .. }) { crate::object_ui::move_error(&e) } else { e.to_string() };
-                let text = crate::i18n::fmt(tl!("{label} failed: {e}"), &[("label", &crate::i18n::edit_label(&label)), ("e", &message)]);
+                // //// Neoffice — a document given to be read only says so in the person's words, not in the engine's.
+                let text = if self.view_only(id) {
+                    crate::host_guard::view_only_words()
+                } else {
+                    crate::i18n::fmt(tl!("{label} failed: {e}"), &[("label", &crate::i18n::edit_label(&label)), ("e", &message)])
+                };
                 self.last_edit_refusal = Some(text.clone());
                 self.notify(text);
                 false

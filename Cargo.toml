@@ -92,8 +92,12 @@ craft-nightly = { git = "https://github.com/storytold/craft-libs", version = "0.
 # an app's tests can open the panel's microphone (feature `test-support`, `NoraPanel::dictation_under_way`).
 # //// Neoffice — ffba833 (01.12.2026): craft-libs version-15 after its merge of upstream main d73e274; the Nora crates are
 # unchanged and build with the egui of upstream's v0.23.1 (natively and for wasm32).
-craft-nora = { git = "https://github.com/bvisible/craft-libs", version = "0.1.0", rev = "ffba8333272d03355236e03482afb7a9b0b0d9e0" }
-craft-nora-ui = { git = "https://github.com/bvisible/craft-libs", version = "0.1.0", rev = "ffba8333272d03355236e03482afb7a9b0b0d9e0" }
+# //// Neoffice — 9b86b0e (26.12.2026): "Undo this change" stays under the turn that changed the document, never under a later one
+# that only read or was refused (dbb571c), and an answer can say it took back Nora's own earlier changes (`undone`, which
+# `give_up_marks` of nora_pane.rs sends). These two crates changed by those two commits only; upstream's merge there
+# (c85df71) is not in them.
+craft-nora = { git = "https://github.com/bvisible/craft-libs", version = "0.1.0", rev = "9b86b0e2324e27e2f9c1caadbe18ad0dff793f95" }
+craft-nora-ui = { git = "https://github.com/bvisible/craft-libs", version = "0.1.0", rev = "9b86b0e2324e27e2f9c1caadbe18ad0dff793f95" }
 # internal
 # //// Neoffice — the versions below are those of upstream's release tag (v0.23.2, cut off `main`), as the workspace version above:
 # the check of markers compares with `main`, which the tag's version bumps differ from. Nothing of ours.

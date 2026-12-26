@@ -152,4 +152,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "Šiam failui vietos naudojimo duomenys nepasiekiami."),
     ("My stamps", "Mano antspaudai"),
     ("Show/Hide", "Rodyti / slėpti"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "Šis dokumentas jums bendrinamas tik peržiūrai: galite jį skaityti, ieškoti jame ir kopijuoti, bet ne keisti.",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "Sukurti pirkimo sąskaitą"),
+    ("Make an expense claim", "Sukurti išlaidų ataskaitą"),
+    ("File it with a customer or a project", "Priskirti klientui ar projektui"),
 ];

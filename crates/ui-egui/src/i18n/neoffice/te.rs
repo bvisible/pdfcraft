@@ -131,4 +131,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "ఈ ఫైల్ కోసం స్థల వినియోగం అందుబాటులో లేదు."),
     ("My stamps", "నా స్టాంప్‌లు"),
     ("Show/Hide", "చూపు/దాచు"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "ఈ పత్రం మీతో చూడటానికి మాత్రమే పంచబడింది: మీరు దీన్ని చదవవచ్చు, దీనిలో వెతకవచ్చు, కాపీ చేయవచ్చు, కానీ మార్చలేరు.",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "కొనుగోలు ఇన్వాయిస్ సృష్టించు"),
+    ("Make an expense claim", "ఖర్చుల క్లెయిమ్ చేయి"),
+    ("File it with a customer or a project", "కస్టమర్ లేదా ప్రాజెక్ట్‌కు ఫైల్ చేయి"),
 ];

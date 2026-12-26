@@ -161,4 +161,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "L’utilizzo dello spazio non è disponibile per questo file."),
     ("My stamps", "I miei timbri"),
     ("Show/Hide", "Mostra/nascondi"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "Questo documento è condiviso con te solo in visualizzazione: puoi leggerlo, cercarci dentro e copiarlo, ma non modificarlo.",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "Crea la fattura d'acquisto"),
+    ("Make an expense claim", "Crea una nota spese"),
+    ("File it with a customer or a project", "Archivia presso un cliente o un progetto"),
 ];

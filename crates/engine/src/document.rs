@@ -34,6 +34,10 @@ pub struct Document {
     pub(crate) generation: u64,
     /// Why the document cannot be edited (e.g. encryption), if so.
     pub read_only_reason: Option<String>,
+    // //// Neoffice — added field: the page that hosts the editor gave the file to be read only (a share « to view »). Unlike
+    // `read_only_reason`, the document was read whole: search, copy, print, its form and its signatures all work.
+    /// The document may be read but not changed (see [`Session::set_view_only`](crate::Session::set_view_only)).
+    pub view_only: bool,
     /// Interactive form fields of the current state (empty without a form).
     pub form: Arc<Vec<pdfcraft_forms::Field>>,
     pub(crate) marker_scan: OnceLock<pdfcraft_edit::MarkerScan>,
@@ -552,7 +556,8 @@ impl Document {
     }
 
     pub fn editable(&self) -> bool {
-        self.editor.is_some()
+        // //// Neoffice — nor when it was given to be read only (`view_only`).
+        self.editor.is_some() && !self.view_only
     }
 
     /// What the opening password allows; `None` when the document is not encrypted.

@@ -155,4 +155,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "このファイルの容量の使用状況は表示できません。"),
     ("My stamps", "マイスタンプ"),
     ("Show/Hide", "表示/非表示"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "この文書は閲覧のみ共有されています：読む、検索、コピーはできますが、変更はできません。",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "仕入請求書を作成"),
+    ("Make an expense claim", "経費精算を作成"),
+    ("File it with a customer or a project", "取引先またはプロジェクトに分類"),
 ];

@@ -131,4 +131,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "ບໍ່ສາມາດສະແດງການນຳໃຊ້ພື້ນທີ່ຂອງໄຟລ໌ນີ້ໄດ້."),
     ("My stamps", "ກາປະທັບຂອງຂ້ອຍ"),
     ("Show/Hide", "ສະແດງ/ເຊື່ອງ"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "ເອກະສານນີ້ຖືກແບ່ງປັນກັບທ່ານເພື່ອເບິ່ງເທົ່ານັ້ນ: ທ່ານສາມາດອ່ານ, ຄົ້ນຫາ ແລະ ສຳເນົາໄດ້, ແຕ່ບໍ່ສາມາດປ່ຽນແປງໄດ້.",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "ສ້າງໃບເກັບເງິນຊື້"),
+    ("Make an expense claim", "ສ້າງໃບເບີກຄ່າໃຊ້ຈ່າຍ"),
+    ("File it with a customer or a project", "ເກັບໄວ້ກັບລູກຄ້າ ຫຼື ໂຄງການ"),
 ];

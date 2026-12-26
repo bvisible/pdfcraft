@@ -164,4 +164,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "Η χρήση χώρου δεν είναι διαθέσιμη για αυτό το αρχείο."),
     ("My stamps", "Οι σφραγίδες μου"),
     ("Show/Hide", "Εμφάνιση/Απόκρυψη"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "Αυτό το έγγραφο κοινοποιείται σε εσάς μόνο για προβολή: μπορείτε να το διαβάσετε, να αναζητήσετε μέσα σε αυτό και να το αντιγράψετε, αλλά όχι να το αλλάξετε.",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "Δημιουργία τιμολογίου αγοράς"),
+    ("Make an expense claim", "Υποβολή εξόδων"),
+    ("File it with a customer or a project", "Αρχειοθέτηση σε πελάτη ή έργο"),
 ];

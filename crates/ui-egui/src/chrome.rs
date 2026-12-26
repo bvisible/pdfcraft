@@ -28,6 +28,12 @@ pub(crate) const HOME_ICON: &str = "home";
 pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     // Production's dialogs end with their buttons: no close x in the title row.
     craft::ui::dialog::set_close_button(ui.ctx(), false);
+    // //// Neoffice — see `narrow`; the tools opened on a phone are closed again when the window gets there the next time.
+    let narrow = crate::host_guard::is_narrow(app, ui.ctx());
+    if narrow != app.narrow {
+        app.narrow = narrow;
+        app.tools_on_narrow = false;
+    }
     let hidden = app.hidden_interface();
     let modes_visible = !hidden.mode_bar(app.native_menu.is_some());
     let window_ui = !hidden.window_ui;
@@ -50,8 +56,12 @@ pub(crate) fn shell(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         )
         // //// Neoffice — the Nora assistant pane, outermost at the reading end (an end slot added before the view rail's, so
         // outside it), when `ui.nora` (Preferences ▸ Assistant) or a host that offers Nora shows it; not over a full-screen page.
-        .end(Slot::new("nora").size(craft::ui::shell::SlotSize::Content).visible(nora_visible), |ui, _, app: &mut PdfCraftApp| {
+        .end(Slot::new("nora").size(craft::ui::shell::SlotSize::Content).visible(nora_visible && !narrow), |ui, _, app: &mut PdfCraftApp| {
             crate::nora_pane::pane(app, ui)
+        })
+        // //// Neoffice — on a phone the pane sits under the page, which keeps the window's whole width.
+        .bottom(Slot::new("nora-under").size(craft::ui::shell::SlotSize::Content).visible(nora_visible && narrow), |ui, _, app: &mut PdfCraftApp| {
+            crate::nora_pane::pane_under(app, ui)
         })
         .end(Slot::new("view-rail").visible(fallback_rail && app.rail_side == craft::behavior::DockSide::End), |ui, _, app: &mut PdfCraftApp| {
             view_rail::show(app, ui)

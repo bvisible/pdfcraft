@@ -113,6 +113,12 @@ impl PdfCraftApp {
         after: impl FnOnce(&mut Self, &egui::Context) + 'static,
         failed: impl FnOnce(&mut Self, &egui::Context) + 'static,
     ) -> bool {
+        // //// Neoffice — the hosting page would refuse it: a document given to be read only has nothing to save.
+        if self.views.get(index).is_some_and(|v| self.view_only(v.id)) {
+            self.notify(crate::host_guard::view_only_words());
+            failed(self, ctx);
+            return false;
+        }
         // What's typed in a field is part of what's saved (#166).
         if let Some(id) = self.views.get(index).map(|v| v.id)
             && !self.commit_typing_in(ctx, id)

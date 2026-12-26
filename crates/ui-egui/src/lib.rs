@@ -572,6 +572,10 @@ pub struct PdfCraftApp {
     pub host_open_failed: Option<HostOpenFailedFn>,
     // //// Neoffice — see `NoraFile`; empty outside an embedding page.
     pub nora_file: NoraFile,
+    // //// Neoffice — added fields: the window is a phone's (`host_guard::is_narrow`, read at the start of every frame), and the
+    // person opened the tools there (they stay closed until asked for, whatever the workspace holds).
+    pub(crate) narrow: bool,
+    pub(crate) tools_on_narrow: bool,
     // //// Neoffice — added field: a hosting page hides the links to upstream's community (Discord).
     /// Hide the links to upstream's community: the title bar's button, the Home page's card, the Discord command (web host).
     pub hide_community: bool,

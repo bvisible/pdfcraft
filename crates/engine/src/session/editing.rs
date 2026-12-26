@@ -144,6 +144,10 @@ impl Session {
         let highlight = self.field_highlight;
         let xfa_time_scale = self.xfa_time_scale.unwrap_or(1);
         let doc = self.doc_mut(id)?;
+        // //// Neoffice — a document given to be read only takes no edit, whoever asks (`view_only`).
+        if doc.view_only {
+            return Err(EditError::ReadOnly("it was opened to be read only".into()));
+        }
         // An edit must never read globals from a completed-but-unapplied button invocation.
         // Fork its realm before any edit-triggered calculation, even if the edit later fails.
         #[cfg(not(target_arch = "wasm32"))]

@@ -338,6 +338,15 @@ impl PdfCraftApp {
 
     /// Why the command can't run right now, for the user.
     fn disabled_reason(&self, spec: &CommandSpec) -> String {
+        // //// Neoffice — a document given to be read only: that, and not its security settings, is why nothing changes it.
+        if self.active_ids().is_some_and(|(_, id)| self.view_only(id))
+            && !matches!(
+                spec.needs,
+                commands::Needs::Undo | commands::Needs::Redo | commands::Needs::Copying | commands::Needs::Printing | commands::Needs::TwoPageView
+            )
+        {
+            return crate::host_guard::view_only_words();
+        }
         match spec.needs {
             commands::Needs::Undo => tl!("Nothing to undo").to_string(),
             commands::Needs::Redo => tl!("Nothing to redo").to_string(),

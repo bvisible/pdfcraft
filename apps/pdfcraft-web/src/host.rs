@@ -133,8 +133,10 @@ impl Bridge {
                 );
                 return;
             }
-            // //// Neoffice — the page's name for the file (the Drive's file id), for Nora's pane.
-            *file.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((name.clone(), string(&data, "id")));
+            // //// Neoffice — the page's name for the file (the Drive's file id), for Nora's pane, and `readOnly: true` when the
+            // person may read the file but not write it. Without the field, or with anything but `true`, it can be changed.
+            let read_only = js_sys::Reflect::get(&data, &JsValue::from_str("readOnly")).ok().and_then(|v| v.as_bool()) == Some(true);
+            *file.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some((name.clone(), string(&data, "id"), read_only));
             // The intake wakes the app.
             opens.open_bytes(name, Arc::from(view.to_vec()));
         });

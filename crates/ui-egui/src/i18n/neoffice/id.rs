@@ -149,4 +149,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "Penggunaan ruang tidak tersedia untuk berkas ini."),
     ("My stamps", "Stempel saya"),
     ("Show/Hide", "Tampilkan/Sembunyikan"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "Dokumen ini dibagikan kepada Anda hanya untuk dilihat: Anda dapat membacanya, mencarinya, dan menyalinnya, tetapi tidak dapat mengubahnya.",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "Buat faktur pembelian"),
+    ("Make an expense claim", "Buat klaim biaya"),
+    ("File it with a customer or a project", "Arsipkan ke pelanggan atau proyek"),
 ];

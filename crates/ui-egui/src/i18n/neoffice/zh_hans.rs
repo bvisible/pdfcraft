@@ -122,4 +122,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Space usage is unavailable for this file.", "无法显示此文件的空间使用情况。"),
     ("My stamps", "我的图章"),
     ("Show/Hide", "显示/隐藏"),
+    // a file its page gives to be read only (host_guard.rs). Haiku, 26.12.2026.
+    (
+        "This document is shared with you to view: you can read, search and copy it, not change it.",
+        "此文档以只读方式与您共享：您可以阅读、搜索和复制，但不能修改。",
+    ),
+    // Nora's ready requests on a file of the Drive (nora_pane.rs). Haiku, 26.12.2026.
+    ("Create the purchase invoice", "创建采购发票"),
+    ("Make an expense claim", "创建费用报销"),
+    ("File it with a customer or a project", "归档到客户或项目"),
 ];
