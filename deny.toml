@@ -72,6 +72,11 @@ ignore = [
     { id = "RUSTSEC-2026-0370", reason = "zvariant unmaintained; Linux a11y stack via accesskit_unix" },
     { id = "RUSTSEC-2026-0371", reason = "zbus_names unmaintained; Linux a11y stack via accesskit_unix" },
     { id = "RUSTSEC-2026-0372", reason = "zvariant_derive unmaintained; Linux a11y stack via accesskit_unix" },
+    # //// Neoffice — RUSTSEC-2026-0724 (published 2026-12-27): zbus 5 stops reading from D-Bus after a message with an
+    # unknown header field. Fixed in 6.9.0 only, and accesskit_unix/atspi still ask for zbus 5. zbus is a
+    # Linux desktop dependency: `cargo tree --target wasm32-unknown-unknown -i zbus` finds nothing, and the browser build
+    # is the only one this fork ships. Remove when the chain moves to zbus 6.9, or when upstream settles it.
+    { id = "RUSTSEC-2026-0724", reason = "zbus 5 on Linux desktop only, absent from the browser build this fork ships; drop when accesskit/atspi move to zbus 6.9" },
     # chrono is unmaintained (no vulnerability, every version affected, no release to move to).
     # The Rust house rules require time to go through chrono, and craft-libs (craft-pdf,
     # craft-pkcs7, craft-mime, craft-update) depend on it, so a successor is chosen in
