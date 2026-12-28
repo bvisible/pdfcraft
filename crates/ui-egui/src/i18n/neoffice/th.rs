@@ -142,4 +142,10 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
         "วางด้วย Ctrl+V (⌘V บน Mac): เบราว์เซอร์ไม่อนุญาตให้โปรแกรมแก้ไขอ่านคลิปบอร์ด",
     ),
+    // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
+    (
+        "The image was not copied: the browser did not let the editor write to the clipboard.",
+        "คัดลอกรูปภาพไม่สำเร็จ: เบราว์เซอร์ไม่อนุญาตให้โปรแกรมแก้ไขเขียนลงคลิปบอร์ด",
+    ),
+    ("No PDF was created: the browser did not let the editor read the clipboard.", "ไม่ได้สร้าง PDF: เบราว์เซอร์ไม่อนุญาตให้โปรแกรมแก้ไขอ่านคลิปบอร์ด"),
 ];

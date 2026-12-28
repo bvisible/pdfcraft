@@ -178,4 +178,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
         "Fügen Sie mit Ctrl+V (⌘V auf dem Mac) ein: Der Browser hat dem Editor nicht erlaubt, die Zwischenablage zu lesen.",
     ),
+    // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
+    (
+        "The image was not copied: the browser did not let the editor write to the clipboard.",
+        "Das Bild wurde nicht kopiert: Der Browser hat dem Editor nicht erlaubt, in die Zwischenablage zu schreiben.",
+    ),
+    (
+        "No PDF was created: the browser did not let the editor read the clipboard.",
+        "Es wurde kein PDF erstellt: Der Browser hat dem Editor nicht erlaubt, die Zwischenablage zu lesen.",
+    ),
 ];

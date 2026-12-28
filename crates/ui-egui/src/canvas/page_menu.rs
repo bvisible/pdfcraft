@@ -45,6 +45,8 @@ pub(crate) struct PageMenuPerms {
     pub can_print: bool,
     pub can_copy: bool,
     pub can_copy_items: bool,
+    // //// Neoffice — added: a picture can be copied as the file it is stored as, which a browser can't do (`browser_copy`).
+    pub can_copy_files: bool,
     pub can_paste: bool,
     /// Copied comments wait to be pasted, and comments may be added.
     pub can_paste_comments: bool,
@@ -101,6 +103,8 @@ pub(crate) struct PageMenuCx<'a> {
     pub preparing: bool,
     pub form: &'a std::sync::Arc<Vec<pdfcraft_engine::FormField>>,
     pub can_copy: bool,
+    // //// Neoffice — added: see `PageMenuPerms::can_copy_files`.
+    pub can_copy_files: bool,
     pub can_paste_image: bool,
     /// Comments were copied (in this document or another), so Paste has something to place.
     pub can_paste_comments: bool,
@@ -121,12 +125,15 @@ pub(crate) fn default_rows(perms: &PageMenuPerms, page: usize, at: [f64; 2], pic
             pick: RowPick::Canvas(comments::CanvasAction::CopyImage(page, image)),
             chord_of: None,
         });
-        rows.push(PageMenuRow::Item {
-            label: tl!("Copy Image in Original Format").to_string(),
-            enabled: true,
-            pick: RowPick::Canvas(comments::CanvasAction::CopyImageFile(page, image)),
-            chord_of: None,
-        });
+        // //// Neoffice — upstream always has this row; in a browser, which puts no file on the clipboard, it could only fail.
+        if perms.can_copy_files {
+            rows.push(PageMenuRow::Item {
+                label: tl!("Copy Image in Original Format").to_string(),
+                enabled: true,
+                pick: RowPick::Canvas(comments::CanvasAction::CopyImageFile(page, image)),
+                chord_of: None,
+            });
+        }
         rows.push(PageMenuRow::Separator);
     }
     rows.push(PageMenuRow::Icons(vec![
@@ -366,6 +373,8 @@ fn rows(ui: &mut egui::Ui, view: &mut DocView, cx: &PageMenuCx<'_>, menu_for: Op
         can_print: cx.doc.allows_printing(),
         can_copy: cx.can_copy,
         can_copy_items,
+        // //// Neoffice — see the field.
+        can_copy_files: cx.can_copy_files,
         can_paste: cx.can_paste_image && can_modify,
         can_paste_comments: cx.rights.allowed && cx.can_paste_comments,
         has_annotations: !cx.info.annotations.is_empty(),

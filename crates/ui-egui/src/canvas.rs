@@ -1985,6 +1985,8 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
     find_bar(view, info.pages.len(), rect, tool == QuickTool::EditText && can_modify, ui);
     // The clipboard is read when Paste is invoked, so its menu stays enabled while the document is open.
     let can_paste_image = true;
+    // //// Neoffice — a browser takes the picture, not the file it is stored as (`browser_copy`).
+    let can_copy_files = !app.copies_in_a_browser();
     let doc = app.session.get(doc_id)?;
     let info = &doc.info;
     let view = &mut app.views[index];
@@ -2043,6 +2045,8 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
                 preparing,
                 form: &form,
                 can_copy: doc.allows_copying(),
+                // //// Neoffice — see above.
+                can_copy_files,
                 can_paste_image,
                 can_paste_comments: app.comment_clipboard.is_some(),
                 jobs: app.host.jobs_shared(),

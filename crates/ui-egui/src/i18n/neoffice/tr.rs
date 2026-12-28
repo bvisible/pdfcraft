@@ -172,4 +172,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
         "Ctrl+V (Mac'te ⌘V) ile yapıştırın: tarayıcı, düzenleyicinin panoyu okumasına izin vermedi.",
     ),
+    // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
+    (
+        "The image was not copied: the browser did not let the editor write to the clipboard.",
+        "Görsel kopyalanmadı: tarayıcı, düzenleyicinin panoya yazmasına izin vermedi.",
+    ),
+    (
+        "No PDF was created: the browser did not let the editor read the clipboard.",
+        "Hiçbir PDF oluşturulmadı: tarayıcı, düzenleyicinin panoyu okumasına izin vermedi.",
+    ),
 ];

@@ -30,6 +30,10 @@ picture of what is ours and why.
   text of the pages in the browser (since 0.23.1 the web build never read it: no text selection, no highlight on text, no search
   result, no copy), marked in `canvas.rs`, `canvas/cache.rs` and `canvas/tests.rs`; `deb20c39` and `285e9f90`, `Cargo.lock` only (`p521`,
   `ecdsa`, `serde`, `pin-project-lite`), and `serde_json` at 1.0.157 as on upstream's `main`: advisories RUSTSEC-2026-0649, 0650, 0659 and 0662.
+- **Carried from craft-libs after the framework revision `9888a585`** (2026-12-28, drop when the framework moves to a revision that holds
+  them): `526c0081` and `4d085446`, the translated labels of the framework's own commands (the menu of a text field was English in every
+  language). One crate, `craft-ui-contract`, comes from `bvisible/craft-libs` at the tag `pdfcraft-0.23.2-command-labels` (`00cade9f`),
+  through a `[patch]` at the end of `Cargo.toml`; in `Cargo.lock` its `source` line is the only change.
 - **What the 0.21 to 0.23.1 merge had to carry over by hand**: upstream rebuilt the interface on craft-libs's framework (`craft`
   facade: `AppShell`, `TitleBar`, the dock, `TabStrip`, `CommandPalette`, `PreferencesWindow`, typed settings in `app/settings.rs`) and
   deleted `theme.rs`, `widgets.rs`, `dialogs/palette.rs` and the tab strip of `chrome.rs`, so every guard below sits again where upstream's

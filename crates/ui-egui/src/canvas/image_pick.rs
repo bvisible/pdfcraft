@@ -434,6 +434,12 @@ impl PdfCraftApp {
     pub(crate) fn copy_page_image_file(&mut self, page: usize, index: usize) {
         // A newer copy wins over a whole-document copy still reading its pages.
         self.cancel_text_copies();
+        // //// Neoffice — a browser puts no file on the clipboard, and the copy keys said so: there they copy the picture itself, as
+        // Copy Image does (`browser_copy`).
+        if self.copies_in_a_browser() {
+            self.copy_page_image(page, index);
+            return;
+        }
         let Some((_, id)) = self.active_ids() else { return };
         if !self.may_copy(id) {
             return;

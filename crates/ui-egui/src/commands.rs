@@ -500,7 +500,8 @@ impl PdfCraftApp {
             "create.multiple" => self.create_multiple_dialog(),
             "create.multiple_separate" => self.create_multiple_separate_dialog(),
             "create.images" => self.create_from_images_dialog(),
-            "create.clipboard" => self.create_from_clipboard(),
+            // //// Neoffice — with the context, for a browser to be asked (`create_from_clipboard`).
+            "create.clipboard" => self.create_from_clipboard(ctx),
             "optimize.reduce" => self.reduce_file_size(ctx),
             "help.shortcuts" => self.open_shortcuts(ctx),
             "help.about" => self.open_about(craft::ui::patterns::form_dialogs::AboutTab::default()),

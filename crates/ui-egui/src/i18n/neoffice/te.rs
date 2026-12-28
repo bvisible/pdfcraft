@@ -145,4 +145,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
         "Ctrl+V (Mac లో ⌘V) తో అతికించండి: బ్రౌజర్ ఎడిటర్‌ను క్లిప్‌బోర్డ్ చదవడానికి అనుమతించలేదు.",
     ),
+    // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
+    ("The image was not copied: the browser did not let the editor write to the clipboard.", "చిత్రం కాపీ కాలేదు: బ్రౌజర్ ఎడిటర్‌ను క్లిప్‌బోర్డ్‌లో రాయడానికి అనుమతించలేదు."),
+    ("No PDF was created: the browser did not let the editor read the clipboard.", "PDF సృష్టించబడలేదు: బ్రౌజర్ ఎడిటర్‌ను క్లిప్‌బోర్డ్ చదవడానికి అనుమతించలేదు."),
 ];

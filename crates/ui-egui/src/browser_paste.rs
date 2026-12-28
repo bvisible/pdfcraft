@@ -21,6 +21,9 @@
 //! Ctrl+V with a picture said that there was none on the clipboard. The host hands that picture over too
 //! ([`BrowserClipboard::picture_pasted`]).
 //!
+//! File ▸ Create ▸ PDF from Clipboard reads the clipboard at once on the desktop. A browser is asked for it the same way as for a
+//! Paste, and the document is made when it answers, whatever document came to the front meanwhile.
+//!
 //! To be taken out when eframe's web runner answers `RequestPaste` and reads pictures.
 
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -30,10 +33,12 @@ use egui::{ColorImage, Context, Event, FullOutput, RawInput, ViewportCommand};
 use pdfcraft_engine::DocId;
 
 use crate::PdfCraftApp;
-use crate::create_ui::{MAX_IMAGE_BYTES, MAX_IMAGE_SIDE};
+use crate::create_ui::{Clip, MAX_IMAGE_BYTES, MAX_IMAGE_SIDE};
 
 /// Said when the browser did not let the page read the clipboard (the words of the other Craft editors' browser builds).
 const REFUSED: &str = "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.";
+/// Said when that leaves a new document without its contents.
+const NOT_CREATED: &str = "No PDF was created: the browser did not let the editor read the clipboard.";
 
 /// The system clipboard as the browser read it.
 #[derive(Clone, Default)]
@@ -66,13 +71,23 @@ impl Answer {
     }
 }
 
-/// A paste whose content the browser is still reading.
+/// What the clipboard is read for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Purpose {
+    /// A menu's Paste.
+    Paste,
+    /// The picture of a paste event (Ctrl+V).
+    Keys,
+    /// A new document (Create ▸ PDF from Clipboard).
+    Document,
+}
+
+/// A clipboard the browser is still reading.
 struct Waiting {
     paste: u64,
     /// The document in front when it was asked.
     document: Option<DocId>,
-    /// It is the picture of a paste event (Ctrl+V), not a menu's Paste.
-    keys: bool,
+    purpose: Purpose,
     read: Option<ClipboardRead>,
 }
 
@@ -93,18 +108,18 @@ impl BrowserClipboard {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// A paste whose content is to come; the one before it, if it still waits, is forgotten.
-    fn expect(&self, ctx: &Context, keys: bool) -> Answer {
+    /// A clipboard whose content is to come; the one before it, if it still waits, is forgotten.
+    fn expect(&self, ctx: &Context, purpose: Purpose) -> Answer {
         let mut state = self.state();
         state.last = state.last.wrapping_add(1);
         let paste = state.last;
-        state.waiting = Some(Waiting { paste, document: state.document, keys, read: None });
+        state.waiting = Some(Waiting { paste, document: state.document, purpose, read: None });
         Answer { clipboard: self.clone(), paste, ctx: ctx.clone() }
     }
 
     /// The host calls this in the browser's paste event when it carries a picture and no text, and answers once it has read it.
     pub fn picture_pasted(&self, ctx: &Context) -> Answer {
-        self.expect(ctx, true)
+        self.expect(ctx, Purpose::Keys)
     }
 
     /// The paste that was read, once.
@@ -117,6 +132,8 @@ impl BrowserClipboard {
 #[derive(Default)]
 pub(crate) struct BrowserPaste {
     clipboard: Option<BrowserClipboard>,
+    /// How the browser is asked.
+    ask: Option<Arc<AskClipboardFn>>,
     /// The empty paste this frame was given ends a Paste that was already answered for.
     ended: bool,
 }
@@ -124,7 +141,7 @@ pub(crate) struct BrowserPaste {
 /// Has the browser read its clipboard for the Paste of a menu, which eframe's web runner leaves unanswered.
 struct AnswerRequests {
     clipboard: BrowserClipboard,
-    ask: AskClipboardFn,
+    ask: Arc<AskClipboardFn>,
 }
 
 impl egui::Plugin for AnswerRequests {
@@ -142,7 +159,7 @@ impl egui::Plugin for AnswerRequests {
             });
         }
         if asked {
-            (self.ask)(self.clipboard.expect(ctx, false));
+            (self.ask)(self.clipboard.expect(ctx, Purpose::Paste));
         }
     }
 }
@@ -166,10 +183,18 @@ impl PdfCraftApp {
     /// Have a menu's Paste read the clipboard through `ask`, in a browser. The clipboard given back takes what the host's own
     /// paste events carry.
     pub fn read_clipboard_through(&mut self, ctx: &Context, ask: AskClipboardFn) -> BrowserClipboard {
-        let clipboard = BrowserClipboard::default();
+        let (clipboard, ask) = (BrowserClipboard::default(), Arc::new(ask));
         self.browser_paste.clipboard = Some(clipboard.clone());
+        self.browser_paste.ask = Some(ask.clone());
         ctx.add_plugin(AnswerRequests { clipboard: clipboard.clone(), ask });
         clipboard
+    }
+
+    /// Has the browser read its clipboard for a new document, in the frame of the click; `false` on the desktop, which reads its own.
+    pub(crate) fn ask_the_browser_for_a_document(&self, ctx: &Context) -> bool {
+        let BrowserPaste { clipboard: Some(clipboard), ask: Some(ask), .. } = &self.browser_paste else { return false };
+        ask(clipboard.expect(ctx, Purpose::Document));
+        true
     }
 
     /// Before this frame's commands run: the document they and the frame's requests are for.
@@ -185,12 +210,16 @@ impl PdfCraftApp {
         let Some(clipboard) = &self.browser_paste.clipboard else { return };
         if raw.events.iter().any(|event| matches!(event, Event::Paste(_) | Event::PasteImage(_))) {
             // The person pasted with the keys while the browser was still at it (it may be asking them): that is the paste.
-            clipboard.state().waiting.take_if(|w| !w.keys);
+            clipboard.state().waiting.take_if(|w| w.purpose == Purpose::Paste);
         }
         let Some(waiting) = clipboard.arrived() else { return };
         let Some(read) = waiting.read else { return };
+        if waiting.purpose == Purpose::Document {
+            self.create_from_browser(read);
+            return;
+        }
         let elsewhere = waiting.document != self.active_ids().map(|(_, id)| id);
-        if waiting.keys && (elsewhere || !self.pastes_on_the_page()) {
+        if waiting.purpose == Purpose::Keys && (elsewhere || !self.pastes_on_the_page()) {
             return;
         }
         if read.refused || elsewhere {
@@ -208,6 +237,22 @@ impl PdfCraftApp {
         });
     }
 
+    /// The new document of what the browser read, taken as the desktop takes its clipboard: the text, else the picture.
+    fn create_from_browser(&mut self, read: ClipboardRead) {
+        if read.refused {
+            self.notify_tr(NOT_CREATED);
+            return;
+        }
+        let text = read.text.filter(|text| !text.trim().is_empty()).map(|text| Clip::Text(text.replace("\r\n", "\n")));
+        self.create_from_what_was_read(text.or_else(|| {
+            read.image.map(|image| Clip::Image {
+                width: image.size[0],
+                height: image.size[1],
+                rgba: image.pixels.iter().flat_map(egui::Color32::to_srgba_unmultiplied).collect(),
+            })
+        }));
+    }
+
     /// Whether the Paste `fired` is already answered for, and has nothing to do or to say: the empty paste that ends one the
     /// browser refused, or the keys whose picture the host is still reading.
     pub(crate) fn is_answered_paste(&self, fired: &Fired) -> bool {
@@ -215,7 +260,7 @@ impl PdfCraftApp {
             Some(pasted) => self.browser_paste.ended && pasted.image.is_none() && pasted.text.as_deref().is_none_or(str::is_empty),
             None => {
                 fired.source == FireSource::Key
-                    && self.browser_paste.clipboard.as_ref().is_some_and(|c| c.state().waiting.as_ref().is_some_and(|w| w.keys))
+                    && self.browser_paste.clipboard.as_ref().is_some_and(|c| c.state().waiting.as_ref().is_some_and(|w| w.purpose == Purpose::Keys))
             }
         }
     }

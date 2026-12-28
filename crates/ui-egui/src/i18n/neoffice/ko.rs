@@ -163,4 +163,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
         "Ctrl+V(Mac에서는 ⌘V)로 붙여넣으세요: 브라우저가 편집기에서 클립보드를 읽도록 허용하지 않았습니다.",
     ),
+    // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
+    (
+        "The image was not copied: the browser did not let the editor write to the clipboard.",
+        "이미지가 복사되지 않았습니다: 브라우저가 편집기에서 클립보드에 쓰도록 허용하지 않았습니다.",
+    ),
+    (
+        "No PDF was created: the browser did not let the editor read the clipboard.",
+        "PDF가 만들어지지 않았습니다: 브라우저가 편집기에서 클립보드를 읽도록 허용하지 않았습니다.",
+    ),
 ];

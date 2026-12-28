@@ -1,11 +1,14 @@
-// //// Neoffice — added file (no upstream equivalent): the browser's clipboard for a menu's Paste and for a pasted picture, which
-// eframe's web runner leaves out (`pdfcraft_ui_egui::browser_paste` says why, and when this goes).
+// //// Neoffice — added file (no upstream equivalent): the browser's clipboard for a menu's Paste, for a pasted picture, for a PDF
+// made from the clipboard and for a copied picture, which eframe's web runner and the app's own browser clipboard leave out
+// (`pdfcraft_ui_egui::browser_paste` and `browser_copy` say why, and when this goes).
 
-//! Reads the browser's clipboard: for a menu's Paste through `navigator.clipboard`, and the picture of a paste event (Ctrl+V).
+//! Reads the browser's clipboard: for a menu's Paste and for a new PDF through `navigator.clipboard`, and the picture of a paste
+//! event (Ctrl+V). Puts the pictures the app copies on it.
 
 use eframe::wasm_bindgen::prelude::Closure;
 use eframe::wasm_bindgen::{JsCast, JsValue};
 use pdfcraft_ui_egui::PdfCraftApp;
+use pdfcraft_ui_egui::browser_copy::Put;
 use pdfcraft_ui_egui::browser_paste::{Answer, ClipboardRead, picture};
 use wasm_bindgen_futures::JsFuture;
 
@@ -14,6 +17,7 @@ const MAX_PICTURE_BYTES: f64 = 64.0 * 1024.0 * 1024.0;
 
 /// Gives `app` the browser's clipboard. The page's paste events are heard as long as the page lives.
 pub(crate) fn connect(app: &mut PdfCraftApp, ctx: &egui::Context) {
+    app.write_pictures_through(ctx, Box::new(put));
     let clipboard = app.read_clipboard_through(ctx, Box::new(ask));
     let ctx = ctx.clone();
     let on_paste = Closure::<dyn FnMut(web_sys::ClipboardEvent)>::new(move |event: web_sys::ClipboardEvent| {
@@ -41,9 +45,7 @@ pub(crate) fn connect(app: &mut PdfCraftApp, ctx: &egui::Context) {
 /// Asks the browser for its clipboard, in the frame of the click, while it is the person's gesture: some browsers let a page read
 /// it only then, others ask the person first.
 fn ask(answer: Answer) {
-    let clipboard = web_sys::window().map(|w| w.navigator().clipboard()).filter(|c| !c.is_undefined() && !c.is_null());
-    let has = |clipboard: &web_sys::Clipboard, method: &str| js_sys::Reflect::get(clipboard, &method.into()).is_ok_and(|f| f.is_function());
-    let (all, text) = match &clipboard {
+    let (all, text) = match &clipboard() {
         Some(clipboard) if has(clipboard, "read") => (Some(clipboard.read()), None),
         // A browser without `read` gives the text alone.
         Some(clipboard) if has(clipboard, "readText") => (None, Some(clipboard.read_text())),
@@ -64,6 +66,44 @@ fn ask(answer: Answer) {
             ClipboardRead { refused: true, ..Default::default() }
         }));
     });
+}
+
+/// The page's clipboard: none when it is served without a secure context.
+fn clipboard() -> Option<web_sys::Clipboard> {
+    web_sys::window().map(|w| w.navigator().clipboard()).filter(|c| !c.is_undefined() && !c.is_null())
+}
+
+/// Whether this browser's clipboard has `method`.
+fn has(clipboard: &web_sys::Clipboard, method: &str) -> bool {
+    js_sys::Reflect::get(clipboard, &method.into()).is_ok_and(|f| f.is_function())
+}
+
+/// Puts a copied picture on the browser's clipboard, asked in the frame of the click or of the key, while it is the person's
+/// gesture; says so to the app when the browser does not take it.
+fn put(png: Vec<u8>, answer: Put) {
+    let written = write(&png);
+    wasm_bindgen_futures::spawn_local(async move {
+        let written = match written {
+            Ok(written) => JsFuture::from(written).await,
+            Err(e) => Err(e),
+        };
+        if let Err(e) = written {
+            eframe::web_sys::console::warn_1(&format!("PdfCraft: the browser did not take the copied picture: {e:?}").into());
+            answer.refused();
+        }
+    });
+}
+
+/// Hands the browser a PNG file as the one item of its clipboard.
+fn write(png: &[u8]) -> Result<js_sys::Promise, JsValue> {
+    let clipboard = clipboard().filter(|c| has(c, "write")).ok_or_else(|| JsValue::from_str("this page has no clipboard for pictures"))?;
+    let kind = web_sys::BlobPropertyBag::new();
+    kind.set_type("image/png");
+    let file = web_sys::Blob::new_with_u8_array_sequence_and_options(&js_sys::Array::of1(&js_sys::Uint8Array::from(png)), &kind)?;
+    let flavours = js_sys::Object::new();
+    js_sys::Reflect::set(&flavours, &"image/png".into(), &file)?;
+    let item = web_sys::ClipboardItem::new_with_record_from_str_to_blob_promise(&flavours)?;
+    Ok(clipboard.write(&js_sys::Array::of1(&item)))
 }
 
 /// The first plain text among the clipboard's items and, when there is none, the first picture: a page reads pictures as PNG.

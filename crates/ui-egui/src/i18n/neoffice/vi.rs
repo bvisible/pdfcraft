@@ -163,4 +163,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
         "Dán bằng Ctrl+V (⌘V trên Mac): trình duyệt không cho phép trình soạn thảo đọc bảng nhớ tạm.",
     ),
+    // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
+    (
+        "The image was not copied: the browser did not let the editor write to the clipboard.",
+        "Không sao chép được hình ảnh: trình duyệt không cho phép trình soạn thảo ghi vào bảng nhớ tạm.",
+    ),
+    (
+        "No PDF was created: the browser did not let the editor read the clipboard.",
+        "Không tạo được PDF: trình duyệt không cho phép trình soạn thảo đọc bảng nhớ tạm.",
+    ),
 ];

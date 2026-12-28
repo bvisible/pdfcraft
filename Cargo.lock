@@ -2345,7 +2345,7 @@ dependencies = [
 [[package]]
 name = "craft-ui-contract"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=9888a585552d872ec94734daf064f96a0a25c41e#9888a585552d872ec94734daf064f96a0a25c41e"
+source = "git+https://github.com/bvisible/craft-libs?rev=00cade9f468f7200e14dabd3886bed689ab5a082#00cade9f468f7200e14dabd3886bed689ab5a082"
 dependencies = [
  "accesskit",
  "craft-behavior",

@@ -163,4 +163,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
         "Ngjitni me Ctrl+V (⌘V në Mac): shfletuesi nuk e lejoi redaktuesin të lexonte kujtesën e përkohshme.",
     ),
+    // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
+    (
+        "The image was not copied: the browser did not let the editor write to the clipboard.",
+        "Imazhi nuk u kopjua: shfletuesi nuk e lejoi redaktuesin të shkruante në kujtesën e përkohshme.",
+    ),
+    (
+        "No PDF was created: the browser did not let the editor read the clipboard.",
+        "Asnjë PDF nuk u krijua: shfletuesi nuk e lejoi redaktuesin të lexonte kujtesën e përkohshme.",
+    ),
 ];

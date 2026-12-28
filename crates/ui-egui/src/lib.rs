@@ -92,6 +92,8 @@ mod account;
 mod app;
 // //// Neoffice — upstream's own module since 0.22 (its logos); it re-exports our product name, from `neoffice_brand.rs`.
 pub mod brand;
+// //// Neoffice — added module: a picture copied in a browser, which puts it on the clipboard itself.
+pub mod browser_copy;
 // //// Neoffice — added module: the Paste of a menu in a browser, whose clipboard answers later.
 pub mod browser_paste;
 pub(crate) mod colour_picker;
@@ -295,6 +297,8 @@ pub struct PdfCraftApp {
     pub(crate) last_frame_active: Option<DocId>,
     // //// Neoffice — added field: the clipboard a browser reads for a menu's Paste (`browser_paste`); none on the desktop.
     pub(crate) browser_paste: browser_paste::BrowserPaste,
+    // //// Neoffice — added field: how a browser takes the pictures the app copies (`browser_copy`); none on the desktop.
+    pub(crate) browser_copy: browser_copy::BrowserCopy,
     pub mode: Mode,
     /// Workspace used for newly opened PDFs; independent of PDF Initial View metadata.
     pub default_mode: Mode,

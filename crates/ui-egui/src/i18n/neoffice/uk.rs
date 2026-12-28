@@ -172,4 +172,13 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
         "Вставте за допомогою Ctrl+V (⌘V на Mac): браузер не дозволив редактору читати буфер обміну.",
     ),
+    // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
+    (
+        "The image was not copied: the browser did not let the editor write to the clipboard.",
+        "Зображення не скопійовано: браузер не дозволив редактору записувати в буфер обміну.",
+    ),
+    (
+        "No PDF was created: the browser did not let the editor read the clipboard.",
+        "PDF не створено: браузер не дозволив редактору читати буфер обміну.",
+    ),
 ];

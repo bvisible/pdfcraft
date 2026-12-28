@@ -246,3 +246,11 @@ vello_common = { path = "vendor/vello_common" }
 vello_cpu = { path = "vendor/vello_cpu" }
 
 # END port-kit framework patch
+
+# //// Neoffice — one crate of the framework comes from our craft-libs, at the framework revision used everywhere above plus two
+# commits of upstream's (526c0081, 4d085446: a library command's label follows the person's language). Without them the menu of
+# every text field (Undo, Redo, Cut, Copy, Paste, Delete, Select All) stays English in every language, and nothing in this
+# repository can change its words. Its other craft-libs crates are the ones above. The revision is on the tag
+# `pdfcraft-0.23.2-command-labels`. Take it out when the framework revision above holds both commits.
+[patch."https://github.com/storytold/craft-libs"]
+craft-ui-contract = { git = "https://github.com/bvisible/craft-libs", rev = "00cade9f468f7200e14dabd3886bed689ab5a082" }

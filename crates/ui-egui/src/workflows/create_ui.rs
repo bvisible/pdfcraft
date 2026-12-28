@@ -144,8 +144,20 @@ impl PdfCraftApp {
 
     /// Create ▸ Clipboard: a new document from the image (one page, its size) or the text on
     /// the clipboard, as Acrobat does.
-    pub(crate) fn create_from_clipboard(&mut self) {
-        match self.read_clipboard() {
+    // //// Neoffice — upstream takes no context: a browser is asked for its clipboard here, and what it read comes back later through
+    // `create_from_what_was_read`, split from this function. Without it the browser build always said that the clipboard was empty.
+    pub(crate) fn create_from_clipboard(&mut self, ctx: &egui::Context) {
+        if self.ask_the_browser_for_a_document(ctx) {
+            return;
+        }
+        let clip = self.read_clipboard();
+        self.create_from_what_was_read(clip);
+    }
+
+    // //// Neoffice — the second half of upstream's `create_from_clipboard`, unchanged.
+    /// Create ▸ Clipboard, once the clipboard was read: the document, or why there is none.
+    pub(crate) fn create_from_what_was_read(&mut self, clip: Option<Clip>) {
+        match clip {
             Some(c) => {
                 if let Err(e) = self.create_from_clip(c) {
                     self.notify_fmt("Couldn't create a PDF: {e}", &[("e", &e.to_string())]);
