@@ -158,4 +158,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "Luo ostolasku"),
     ("Make an expense claim", "Tee kulukorvaushakemus"),
     ("File it with a customer or a project", "Arkistoi asiakkaan tai projektin alle"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Liitä painamalla Ctrl+V (⌘V Macilla): selain ei sallinut editorin lukea leikepöytää.",
+    ),
 ];

@@ -131,4 +131,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "建立採購發票"),
     ("Make an expense claim", "建立費用報銷"),
     ("File it with a customer or a project", "歸檔到客戶或專案"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "請使用 Ctrl+V（Mac 上為 ⌘V）貼上：瀏覽器不允許編輯器讀取剪貼簿。",
+    ),
 ];

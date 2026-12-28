@@ -167,4 +167,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "Creează factura de achiziție"),
     ("Make an expense claim", "Creează o notă de cheltuieli"),
     ("File it with a customer or a project", "Arhivează la un client sau un proiect"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Lipiți cu Ctrl+V (⌘V pe Mac): browserul nu a permis editorului să citească clipboardul.",
+    ),
 ];

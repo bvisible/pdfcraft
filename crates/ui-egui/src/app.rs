@@ -301,6 +301,8 @@ impl PdfCraftApp {
             rename_returned: rename_ui::Returned::default(),
             active: None,
             last_frame_active: None,
+            // //// Neoffice — see `browser_paste`.
+            browser_paste: Default::default(),
             mode: Mode::AllTools,
             default_mode: Mode::AllTools,
             view_defaults: Default::default(),

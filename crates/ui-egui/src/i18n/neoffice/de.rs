@@ -173,4 +173,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "Eingangsrechnung erstellen"),
     ("Make an expense claim", "Spesenabrechnung erstellen"),
     ("File it with a customer or a project", "Bei einem Kunden oder Projekt ablegen"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Fügen Sie mit Ctrl+V (⌘V auf dem Mac) ein: Der Browser hat dem Editor nicht erlaubt, die Zwischenablage zu lesen.",
+    ),
 ];

@@ -92,6 +92,8 @@ mod account;
 mod app;
 // //// Neoffice — upstream's own module since 0.22 (its logos); it re-exports our product name, from `neoffice_brand.rs`.
 pub mod brand;
+// //// Neoffice — added module: the Paste of a menu in a browser, whose clipboard answers later.
+pub mod browser_paste;
 pub(crate) mod colour_picker;
 pub(crate) mod credits_data;
 pub mod fonts;
@@ -291,6 +293,8 @@ pub struct PdfCraftApp {
     /// The active document during the previous frame, so a deferred keyboard Save from that frame
     /// never saves a different document that became active before the next frame's `before_input`.
     pub(crate) last_frame_active: Option<DocId>,
+    // //// Neoffice — added field: the clipboard a browser reads for a menu's Paste (`browser_paste`); none on the desktop.
+    pub(crate) browser_paste: browser_paste::BrowserPaste,
     pub mode: Mode,
     /// Workspace used for newly opened PDFs; independent of PDF Initial View metadata.
     pub default_mode: Mode,

@@ -173,4 +173,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "Δημιουργία τιμολογίου αγοράς"),
     ("Make an expense claim", "Υποβολή εξόδων"),
     ("File it with a customer or a project", "Αρχειοθέτηση σε πελάτη ή έργο"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Επικολλήστε με Ctrl+V (⌘V σε Mac): το πρόγραμμα περιήγησης δεν επέτρεψε στον επεξεργαστή να διαβάσει το πρόχειρο.",
+    ),
 ];

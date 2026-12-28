@@ -97,6 +97,11 @@ impl PdfCraftApp {
         // In Organize the clipboard rows and keys are the picked pages' (the catalog enables them as
         // `page.copy`, `page.cut` and `page.paste`); the registry's text Copy itself stays off there.
         let organize = self.active.and_then(|i| self.views.get(i)).is_some_and(|v| v.organize);
+        // //// Neoffice — in a browser, a Paste the browser refused ends with an empty paste, and Ctrl+V with a picture comes before
+        // the picture: neither is "No image on clipboard to paste" (`browser_paste`).
+        if !organize && !self.is_preparing() && id == crate::menus::PASTE && self.is_answered_paste(fired) {
+            return;
+        }
         if !organize
             && !self.is_preparing()
             && id == crate::menus::PASTE

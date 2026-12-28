@@ -158,4 +158,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "Tạo hóa đơn mua hàng"),
     ("Make an expense claim", "Tạo yêu cầu thanh toán chi phí"),
     ("File it with a customer or a project", "Lưu vào khách hàng hoặc dự án"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Dán bằng Ctrl+V (⌘V trên Mac): trình duyệt không cho phép trình soạn thảo đọc bảng nhớ tạm.",
+    ),
 ];

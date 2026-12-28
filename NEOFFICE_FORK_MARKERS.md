@@ -115,6 +115,14 @@ carry a marker in place.
   `unsaved_file`, which Undo and Redo read to work out whether the document is saved, so that Redo back to the state the page
   could not store leaves it unsaved), `apps/pdfcraft-web/src/main.rs` (reads the message). Drop it when upstream ships its own
   answer to a save, keeping `pdfcraft:saved`.
+- **A menu's Paste reads the browser's clipboard** (2026-12-28; new files `crates/ui-egui/src/browser_paste.rs` and
+  `apps/pdfcraft-web/src/clipboard.rs`, tests `tests/it/neoffice_browser_paste.rs`; marked lines in `lib.rs`, `app.rs` (the field),
+  `app/frame.rs`, `commands.rs` (`run_fired`), `apps/pdfcraft-web/src/main.rs` and its `Cargo.toml` (web-sys features)). Upstream asks
+  for the clipboard with `ViewportCommand::RequestPaste`, which eframe's web runner logs and drops: Edit ▸ Paste, the page's menu and a
+  text field's did nothing in a browser, and the Paste left waiting took the next Ctrl+V from wherever it was typed. An egui plugin now
+  takes the request out of the frame's output and asks `navigator.clipboard`; what it reads comes in as the paste event of the desktop.
+  A refusal says to paste with Ctrl+V, and Ctrl+V takes a picture too, which eframe does not read. Drop both files when eframe's web
+  runner answers `RequestPaste` and reads pictures.
 - **No page API in a hosting page** (`PdfCraftApp::host_allows_page_api`, in `host_guard.rs`; marked lines in `apps/pdfcraft-web/src/main.rs`
   and `crates/ui-egui/src/app/control.rs`; new test file `crates/ui-egui/tests/it/neoffice_hosting.rs` (since 0.23.1; before, `crates/ui-egui/tests/host_page_api.rs`)): upstream's web build offers `window.pdfcraft`
   (0.21, opt-in with `?control`), the page's command API over the UI control channel, which runs any registry command by id and reads the

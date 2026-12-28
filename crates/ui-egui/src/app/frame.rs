@@ -8,7 +8,8 @@ impl PdfCraftApp {
     /// the runtime hands over what it gathered since the last frame (the commands fired) and takes this frame's root values,
     /// command states and host. eframe calls the hook once per frame, before the first pass, so
     /// a second pass of the same frame runs on what this call set and fires nothing twice.
-    pub(super) fn prepare_raw_input(&mut self, ctx: &egui::Context, _raw: &mut egui::RawInput) {
+    // //// Neoffice — upstream names it `_raw` and leaves it alone; what the browser read for a Paste is added to it below.
+    pub(super) fn prepare_raw_input(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         // Preferences and the control channel only change `title_bar_choice`; the window follows on the
         // next frame. Asking the policy again when nothing changed would re-read the platform each frame.
         if self.applied_title_bar != Some(self.title_bar_choice) {
@@ -16,6 +17,8 @@ impl PdfCraftApp {
             self.set_title_bar_choice(ctx, self.title_bar_choice);
         }
         self.control_before_input(ctx);
+        // //// Neoffice — a menu's Paste in a browser is for the document in front when it was chosen (`browser_paste`).
+        self.note_the_document_in_front();
         embed::before_input(ctx, |output| {
             for fired in &output.fired {
                 self.run_fired(ctx, fired);
@@ -28,6 +31,8 @@ impl PdfCraftApp {
             FrameInput::new(self.root_env(ctx)).commands(commands).host(self.host.clone())
         });
         self.last_frame_active = self.active_ids().map(|(_, id)| id);
+        // //// Neoffice — what the browser read of its clipboard for a Paste comes in as this frame's paste event (`browser_paste`).
+        self.take_browser_paste(raw);
     }
 
     fn sync_host_locale(&mut self) {

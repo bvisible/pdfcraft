@@ -167,4 +167,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "Ustvari nakupni račun"),
     ("Make an expense claim", "Ustvari stroškovno poročilo"),
     ("File it with a customer or a project", "Shrani h kupcu ali projektu"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Prilepite s Ctrl+V (⌘V na Macu): brskalnik urejevalniku ni dovolil brati odložišča.",
+    ),
 ];

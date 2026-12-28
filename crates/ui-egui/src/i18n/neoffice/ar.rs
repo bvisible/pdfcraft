@@ -143,4 +143,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "إنشاء فاتورة الشراء"),
     ("Make an expense claim", "إنشاء مطالبة بالنفقات"),
     ("File it with a customer or a project", "حفظها لدى عميل أو مشروع"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "الصق بـ Ctrl+V (⌘V على Mac): لم يسمح المتصفح للمحرر بقراءة الحافظة.",
+    ),
 ];

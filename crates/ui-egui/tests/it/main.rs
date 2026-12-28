@@ -56,6 +56,8 @@ mod legacy_settings;
 mod links;
 mod marks;
 mod min_window;
+// //// Neoffice — our tests of a menu's Paste in a browser, whose clipboard answers later.
+mod neoffice_browser_paste;
 // //// Neoffice — our tests of a page that frames the editor (the host bridge, the one document, the saves).
 mod neoffice_hosting;
 mod object_selection;

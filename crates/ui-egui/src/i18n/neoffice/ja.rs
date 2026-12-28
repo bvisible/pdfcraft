@@ -164,4 +164,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "仕入請求書を作成"),
     ("Make an expense claim", "経費精算を作成"),
     ("File it with a customer or a project", "取引先またはプロジェクトに分類"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Ctrl+V（Macでは⌘V）で貼り付けてください：ブラウザーが、エディターによるクリップボードの読み取りを許可しませんでした。",
+    ),
 ];

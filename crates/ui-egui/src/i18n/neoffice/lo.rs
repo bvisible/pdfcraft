@@ -140,4 +140,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "ສ້າງໃບເກັບເງິນຊື້"),
     ("Make an expense claim", "ສ້າງໃບເບີກຄ່າໃຊ້ຈ່າຍ"),
     ("File it with a customer or a project", "ເກັບໄວ້ກັບລູກຄ້າ ຫຼື ໂຄງການ"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "ວາງດ້ວຍ Ctrl+V (⌘V ໃນ Mac): ບຣາວເຊີບໍ່ອະນຸຍາດໃຫ້ໂປຣແກຣມແກ້ໄຂອ່ານຄລິບບອດ.",
+    ),
 ];

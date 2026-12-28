@@ -173,4 +173,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "Beszerzési számla létrehozása"),
     ("Make an expense claim", "Költségelszámolás készítése"),
     ("File it with a customer or a project", "Iktatás ügyfélhez vagy projekthez"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Illessze be a Ctrl+V (Macen ⌘V) billentyűkkel: a böngésző nem engedte a szerkesztőnek olvasni a vágólapot.",
+    ),
 ];

@@ -137,4 +137,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "สร้างใบแจ้งหนี้ซื้อ"),
     ("Make an expense claim", "สร้างรายการเบิกค่าใช้จ่าย"),
     ("File it with a customer or a project", "จัดเก็บไว้กับลูกค้าหรือโครงการ"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "วางด้วย Ctrl+V (⌘V บน Mac): เบราว์เซอร์ไม่อนุญาตให้โปรแกรมแก้ไขอ่านคลิปบอร์ด",
+    ),
 ];

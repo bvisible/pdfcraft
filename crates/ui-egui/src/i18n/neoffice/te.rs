@@ -140,4 +140,9 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     ("Create the purchase invoice", "కొనుగోలు ఇన్వాయిస్ సృష్టించు"),
     ("Make an expense claim", "ఖర్చుల క్లెయిమ్ చేయి"),
     ("File it with a customer or a project", "కస్టమర్ లేదా ప్రాజెక్ట్‌కు ఫైల్ చేయి"),
+    // a menu's Paste the browser refused (browser_paste.rs).
+    (
+        "Paste with Ctrl+V (⌘V on a Mac): the browser did not let the editor read the clipboard.",
+        "Ctrl+V (Mac లో ⌘V) తో అతికించండి: బ్రౌజర్ ఎడిటర్‌ను క్లిప్‌బోర్డ్ చదవడానికి అనుమతించలేదు.",
+    ),
 ];

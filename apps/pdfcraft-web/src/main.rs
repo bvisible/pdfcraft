@@ -14,6 +14,10 @@
 #[cfg(target_arch = "wasm32")]
 mod nora;
 
+// //// Neoffice — added module: a menu's Paste reads the browser's clipboard, and Ctrl+V takes a picture.
+#[cfg(target_arch = "wasm32")]
+mod clipboard;
+
 #[cfg(any(target_arch = "wasm32", test))]
 mod api;
 
@@ -60,6 +64,9 @@ fn main() {
                     );
                     app.apply_settings(&settings.get());
                     app.attach_settings(settings);
+                    // //// Neoffice — a menu's Paste reads the browser's clipboard (`clipboard.rs`); eframe's web runner drops the
+                    // request, so it did nothing here.
+                    clipboard::connect(&mut app, &cc.egui_ctx);
                     // //// Neoffice — a page that asks for Nora (`?nora`, read by name) gets the Nora pane, connected with the
                     // page's own session, and open whatever the settings saved, unless the person closed it on an earlier
                     // visit (remembered in the browser, nora_pane::open_as_remembered); a host that makes the calls itself
