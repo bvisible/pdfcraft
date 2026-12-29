@@ -172,4 +172,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "No PDF was created: the browser did not let the editor read the clipboard.",
         "PDF-tiedostoa ei luotu: selain ei sallinut editorin lukea leikepöytää.",
     ),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "Valitse kopioitavaksi teksti, kuva tai kommentti"),
+    ("Copying isn't available while preparing a form", "Kopiointi ei ole käytettävissä lomakkeen valmistelun aikana"),
 ];

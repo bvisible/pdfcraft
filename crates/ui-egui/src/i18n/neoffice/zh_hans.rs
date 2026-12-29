@@ -139,4 +139,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
     ("The image was not copied: the browser did not let the editor write to the clipboard.", "未能复制图片：浏览器不允许编辑器写入剪贴板。"),
     ("No PDF was created: the browser did not let the editor read the clipboard.", "未能创建 PDF：浏览器不允许编辑器读取剪贴板。"),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "请选择要复制的文本、图片或批注"),
+    ("Copying isn't available while preparing a form", "准备表单时无法复制"),
 ];

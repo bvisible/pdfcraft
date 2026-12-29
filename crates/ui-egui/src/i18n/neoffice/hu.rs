@@ -187,4 +187,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "No PDF was created: the browser did not let the editor read the clipboard.",
         "Nem jött létre PDF: a böngésző nem engedte a szerkesztőnek olvasni a vágólapot.",
     ),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "Jelöljön ki szöveget, képet vagy megjegyzést a másoláshoz"),
+    ("Copying isn't available while preparing a form", "Űrlap előkészítése közben nem használható a másolás"),
 ];

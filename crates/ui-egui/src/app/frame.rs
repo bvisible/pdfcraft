@@ -33,8 +33,8 @@ impl PdfCraftApp {
         self.last_frame_active = self.active_ids().map(|(_, id)| id);
         // //// Neoffice — what the browser read of its clipboard for a Paste comes in as this frame's paste event (`browser_paste`).
         self.take_browser_paste(raw);
-        // //// Neoffice — and a browser that did not take a copied picture is said (`browser_copy`).
-        self.take_refused_copy();
+        // //// Neoffice — and what became of a copied picture is said once the browser has answered (`browser_copy`).
+        self.take_copy_answer();
     }
 
     fn sync_host_locale(&mut self) {

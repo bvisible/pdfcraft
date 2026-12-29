@@ -1,7 +1,7 @@
 // //// Neoffice — added file (no upstream equivalent): a picture copied in a browser (`browser_copy.rs`), a PDF made there from the
 // clipboard (`create_from_clipboard`), and the menu of a text field in the person's language.
 //! Here the test is the browser: what the app puts on the clipboard comes as PNG files in a list, the app's questions about the
-//! clipboard in another, and each test answers when it likes. The clipboard behind the app is the web build's (`EventClipboard`).
+//! clipboard in another, and each test answers when it likes: a copy is said to be done when the browser took it, not before. The clipboard behind the app is the web build's (`EventClipboard`).
 
 use std::sync::{Arc, Mutex};
 
@@ -16,13 +16,15 @@ use pdfcraft_ui_egui::browser_copy::Put;
 use pdfcraft_ui_egui::browser_paste::{Answer, ClipboardRead};
 
 use crate::control::new_app;
-use crate::editing::{Copies, clipboard_app};
+use crate::editing::{Copies, clipboard_app, encrypted};
 use crate::support::{self, AppHarness as _};
 
 const NOT_COPIED: &str = "The image was not copied: the browser did not let the editor write to the clipboard.";
 const NOT_CREATED: &str = "No PDF was created: the browser did not let the editor read the clipboard.";
 const COPIED: &str = "The image has been copied (40 × 30 pixels)";
 const NOTHING: &str = "The clipboard has no image or text";
+const NOT_SELECTED: &str = "Select text, a picture or a comment to copy";
+const PROTECTED: &str = "The document's security settings don't allow copying text and images";
 
 /// The PNG files the app gave the browser for its clipboard, and where the browser answers for each.
 type Pictures = Arc<Mutex<Vec<(Vec<u8>, Put)>>>;
@@ -47,16 +49,25 @@ fn browser() -> Browser {
 
 /// [`browser`] over the app `new` makes.
 fn browser_with(new: impl Fn(&egui::Context) -> PdfCraftApp + 'static) -> Browser {
+    browser_over(pdf(), new)
+}
+
+/// A PDF of [`picture`].
+fn pdf() -> Vec<u8> {
     let mut png = std::io::Cursor::new(Vec::new());
     picture().write_to(&mut png, image::ImageFormat::Png).unwrap();
-    let pdf = Session::new().create_from_images(&[("p.png".into(), png.into_inner())]).unwrap();
+    Session::new().create_from_images(&[("p.png".into(), png.into_inner())]).unwrap().to_vec()
+}
+
+/// [`browser_with`] over the document `pdf`.
+fn browser_over(pdf: Vec<u8>, new: impl Fn(&egui::Context) -> PdfCraftApp + 'static) -> Browser {
     let (pictures, questions) = (Pictures::default(), Arc::<Mutex<Vec<Answer>>>::default());
     let (put, asked) = (pictures.clone(), questions.clone());
     let mut h = Harness::builder().with_size(egui::vec2(1400.0, 1500.0)).build_eframe(move |cc| {
         support::install_runtime(&cc.egui_ctx);
         let mut app = new(&cc.egui_ctx);
         app.set_option(&egui::Context::default(), "language", "en").unwrap();
-        app.open_bytes(&egui::Context::default(), "pic.pdf", None, pdf.to_vec()).expect("opens");
+        app.open_bytes(&egui::Context::default(), "pic.pdf", None, pdf.clone()).expect("opens");
         let (put, asked) = (put.clone(), asked.clone());
         app.write_pictures_through(&cc.egui_ctx, Box::new(move |png, answer| put.lock().unwrap().push((png, answer))));
         app.read_clipboard_through(&cc.egui_ctx, Box::new(move |answer| asked.lock().unwrap().push(answer)));
@@ -97,6 +108,17 @@ impl Browser {
         self.h.run_steps(4);
     }
 
+    /// Copy Image from the menu of the picture.
+    fn copy_image(&mut self) {
+        self.click(self.on_the_picture(), PointerButton::Secondary);
+        self.h.get_by_label("Copy Image").click();
+        self.h.run_steps(3);
+    }
+
+    fn says(&self) -> Option<String> {
+        support::shown_notice(&self.h)
+    }
+
     fn documents(&self) -> usize {
         self.h.state().views.len()
     }
@@ -105,23 +127,39 @@ impl Browser {
 #[test]
 fn copy_image_gives_the_browser_the_picture_s_own_pixels() {
     let mut b = browser();
-    b.click(b.on_the_picture(), PointerButton::Secondary);
-    b.h.get_by_label("Copy Image").click();
-    b.h.run_steps(3);
-    let (copied, _) = b.copied();
+    b.copy_image();
+    let (copied, put) = b.copied();
     assert_eq!(copied, picture(), "at its own size, the see-through corner as it is in the picture");
-    assert_eq!(support::shown_notice(&b.h).as_deref(), Some(COPIED));
+    assert_eq!(b.says(), None, "the browser has not answered");
+    put.taken();
+    b.h.run_steps(3);
+    assert_eq!(b.says().as_deref(), Some(COPIED));
 }
 
 #[test]
-fn a_browser_that_does_not_take_the_picture_is_said() {
+fn a_browser_that_does_not_take_the_picture_is_said_and_that_alone() {
     let mut b = browser();
-    b.click(b.on_the_picture(), PointerButton::Secondary);
-    b.h.get_by_label("Copy Image").click();
-    b.h.run_steps(3);
+    b.copy_image();
+    assert_eq!(b.says(), None, "a copy the browser may refuse is not said to be done");
     b.copied().1.refused();
     b.h.run_steps(3);
-    assert_eq!(support::shown_notice(&b.h).as_deref(), Some(NOT_COPIED));
+    assert_eq!(b.says().as_deref(), Some(NOT_COPIED));
+}
+
+/// The clipboard holds the last picture: what is said is what became of that one.
+#[test]
+fn the_answer_for_an_earlier_picture_is_not_the_last_one_s() {
+    let mut b = browser();
+    b.copy_image();
+    let first = b.copied().1;
+    b.copy_image();
+    let last = b.copied().1;
+    first.refused();
+    b.h.run_steps(3);
+    assert_eq!(b.says(), None);
+    last.taken();
+    b.h.run_steps(3);
+    assert_eq!(b.says().as_deref(), Some(COPIED));
 }
 
 #[test]
@@ -131,8 +169,27 @@ fn the_copy_keys_give_the_browser_the_selected_picture() {
     assert!(b.h.state().views[0].session.picked_image.is_some(), "the click selects the picture");
     b.h.event(Event::Copy);
     b.h.run_steps(3);
-    assert_eq!(b.copied().0, picture());
-    assert_eq!(support::shown_notice(&b.h).as_deref(), Some(COPIED));
+    let (copied, put) = b.copied();
+    assert_eq!(copied, picture());
+    put.taken();
+    b.h.run_steps(3);
+    assert_eq!(b.says().as_deref(), Some(COPIED));
+}
+
+/// The keys with nothing selected: in Edit a PDF and in the page as it opens, what is missing is said. A document that withholds
+/// copying keeps its own reason.
+#[test]
+fn the_copy_keys_with_nothing_selected_blame_the_security_of_a_protected_document_alone() {
+    let withheld = encrypted(pdf(), pdfcraft_cos::Algorithm::Aes256, "", "owner", -1 ^ 0b1_0000);
+    for (pdf, quick, said) in [(pdf(), "edit-text", NOT_SELECTED), (pdf(), "select", NOT_SELECTED), (withheld, "select", PROTECTED)] {
+        let mut b = browser_over(pdf, |ctx| clipboard_app(ctx, &Copies::default()));
+        b.h.set_option("quick", quick).unwrap();
+        b.h.run_steps(3);
+        b.h.event(Event::Copy);
+        b.h.run_steps(3);
+        assert_eq!(b.says().as_deref(), Some(said), "with the {quick} tool");
+        assert!(b.pictures.lock().unwrap().is_empty());
+    }
 }
 
 #[test]
@@ -159,10 +216,25 @@ fn the_page_s_menu_offers_no_copy_as_a_file_in_a_browser() {
 #[test]
 fn a_snapshot_goes_to_the_browser() {
     let mut b = browser();
-    let ctx = b.h.ctx.clone();
-    let taken = b.h.state_mut().snapshot(&ctx, 0, 0, [0.0, 0.0, 10.0, 10.0]);
-    let (width, height) = taken.expect("a snapshot");
-    assert_eq!(b.copied().0.dimensions(), (width, height));
+    b.h.set_option("quick", "snapshot").unwrap();
+    b.h.run_steps(2);
+    let page = b.h.state().views[0].page_screen_rect(0).expect("on screen");
+    let (from, to) = (page.lerp_inside(egui::vec2(0.25, 0.25)), page.lerp_inside(egui::vec2(0.75, 0.75)));
+    b.h.hover_at(from);
+    b.h.run_steps(1);
+    b.h.drag_at(from);
+    b.h.run_steps(1);
+    b.h.hover_at(to);
+    b.h.run_steps(1);
+    b.h.drop_at(to);
+    b.h.run_steps(3);
+    let (copied, put) = b.copied();
+    let size = b.h.state().last_snapshot.as_ref().map(|(w, h, _)| (*w, *h));
+    assert_eq!(Some(copied.dimensions()), size);
+    assert_eq!(b.says(), None, "the browser has not answered");
+    put.taken();
+    b.h.run_steps(3);
+    assert_eq!(b.says(), size.map(|(w, h)| format!("The selected area has been copied ({w} × {h} pixels)")));
 }
 
 #[test]

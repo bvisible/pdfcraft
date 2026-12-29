@@ -151,4 +151,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "ຮູບພາບບໍ່ໄດ້ຖືກສຳເນົາ: ບຣາວເຊີບໍ່ອະນຸຍາດໃຫ້ໂປຣແກຣມແກ້ໄຂຂຽນໃສ່ຄລິບບອດ.",
     ),
     ("No PDF was created: the browser did not let the editor read the clipboard.", "ບໍ່ໄດ້ສ້າງ PDF: ບຣາວເຊີບໍ່ອະນຸຍາດໃຫ້ໂປຣແກຣມແກ້ໄຂອ່ານຄລິບບອດ."),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "ເລືອກຂໍ້ຄວາມ, ຮູບພາບ ຫຼື ຄຳເຫັນເພື່ອສຳເນົາ"),
+    ("Copying isn't available while preparing a form", "ການສຳເນົາບໍ່ສາມາດໃຊ້ໄດ້ໃນຂະນະທີ່ກຽມແບບຟອມ"),
 ];

@@ -172,4 +172,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "No PDF was created: the browser did not let the editor read the clipboard.",
         "PDF жасалмады: браузер редакторға алмасу буферін оқуға рұқсат бермеді.",
     ),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "Көшіру үшін мәтінді, суретті немесе пікірді таңдаңыз"),
+    ("Copying isn't available while preparing a form", "Форманы дайындау кезінде көшіруге болмайды"),
 ];

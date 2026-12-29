@@ -172,4 +172,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "No PDF was created: the browser did not let the editor read the clipboard.",
         "Tidak ada PDF yang dibuat: browser tidak mengizinkan editor membaca papan klip.",
     ),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "Pilih teks, gambar, atau komentar untuk disalin"),
+    ("Copying isn't available while preparing a form", "Menyalin tidak tersedia saat menyiapkan formulir"),
 ];

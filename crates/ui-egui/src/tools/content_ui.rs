@@ -1325,7 +1325,9 @@ impl crate::PdfCraftApp {
         });
         match copied {
             Ok((w, h)) => {
-                self.notify_fmt("The image has been copied ({w} × {h} pixels)", &[("w", &w.to_string()), ("h", &h.to_string())]);
+                // //// Neoffice — was `notify_fmt`: a browser may still refuse the picture, and it was said to be copied before the
+                // refusal was; in a browser this waits for its answer (`browser_copy`).
+                self.notify_picture_copied("The image has been copied ({w} × {h} pixels)", &[("w", &w.to_string()), ("h", &h.to_string())]);
                 true
             }
             Err(e) => {

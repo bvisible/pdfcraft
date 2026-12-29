@@ -148,4 +148,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "คัดลอกรูปภาพไม่สำเร็จ: เบราว์เซอร์ไม่อนุญาตให้โปรแกรมแก้ไขเขียนลงคลิปบอร์ด",
     ),
     ("No PDF was created: the browser did not let the editor read the clipboard.", "ไม่ได้สร้าง PDF: เบราว์เซอร์ไม่อนุญาตให้โปรแกรมแก้ไขอ่านคลิปบอร์ด"),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "เลือกข้อความ รูปภาพ หรือความคิดเห็นเพื่อคัดลอก"),
+    ("Copying isn't available while preparing a form", "ไม่สามารถคัดลอกได้ขณะกำลังเตรียมแบบฟอร์ม"),
 ];

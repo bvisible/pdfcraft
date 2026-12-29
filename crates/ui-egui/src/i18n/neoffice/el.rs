@@ -187,4 +187,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "No PDF was created: the browser did not let the editor read the clipboard.",
         "Δεν δημιουργήθηκε PDF: το πρόγραμμα περιήγησης δεν επέτρεψε στον επεξεργαστή να διαβάσει το πρόχειρο.",
     ),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "Επιλέξτε κείμενο, εικόνα ή σχόλιο για αντιγραφή"),
+    ("Copying isn't available while preparing a form", "Η αντιγραφή δεν είναι διαθέσιμη κατά την προετοιμασία φόρμας"),
 ];

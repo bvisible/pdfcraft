@@ -166,4 +166,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "No PDF was created: the browser did not let the editor read the clipboard.",
         "Nijedan PDF nije kreiran: preglednik nije dozvolio uređivaču da čita međuspremnik.",
     ),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "Odaberite tekst, sliku ili komentar za kopiranje"),
+    ("Copying isn't available while preparing a form", "Kopiranje nije dostupno dok pripremate obrazac"),
 ];

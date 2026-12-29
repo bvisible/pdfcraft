@@ -148,4 +148,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
     // a picture the browser did not take (browser_copy.rs), a new PDF it did not let read the clipboard (browser_paste.rs).
     ("The image was not copied: the browser did not let the editor write to the clipboard.", "చిత్రం కాపీ కాలేదు: బ్రౌజర్ ఎడిటర్‌ను క్లిప్‌బోర్డ్‌లో రాయడానికి అనుమతించలేదు."),
     ("No PDF was created: the browser did not let the editor read the clipboard.", "PDF సృష్టించబడలేదు: బ్రౌజర్ ఎడిటర్‌ను క్లిప్‌బోర్డ్ చదవడానికి అనుమతించలేదు."),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "కాపీ చేయడానికి వచనం, చిత్రం లేదా వ్యాఖ్యను ఎంచుకోండి"),
+    ("Copying isn't available while preparing a form", "ఫారమ్‌ను సిద్ధం చేస్తున్నప్పుడు కాపీ చేయడం అందుబాటులో లేదు"),
 ];

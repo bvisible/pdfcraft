@@ -166,4 +166,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "No PDF was created: the browser did not let the editor read the clipboard.",
         "هیچ PDF ساخته نشد: مرورگر اجازه نداد ویرایشگر حافظهٔ موقت را بخواند.",
     ),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "متن، تصویر یا نظری را برای کپی کردن انتخاب کنید"),
+    ("Copying isn't available while preparing a form", "کپی کردن هنگام آماده‌سازی فرم در دسترس نیست"),
 ];

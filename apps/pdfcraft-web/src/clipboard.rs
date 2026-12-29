@@ -79,7 +79,7 @@ fn has(clipboard: &web_sys::Clipboard, method: &str) -> bool {
 }
 
 /// Puts a copied picture on the browser's clipboard, asked in the frame of the click or of the key, while it is the person's
-/// gesture; says so to the app when the browser does not take it.
+/// gesture; tells the app whether the browser took it, once it has answered.
 fn put(png: Vec<u8>, answer: Put) {
     let written = write(&png);
     wasm_bindgen_futures::spawn_local(async move {
@@ -87,9 +87,12 @@ fn put(png: Vec<u8>, answer: Put) {
             Ok(written) => JsFuture::from(written).await,
             Err(e) => Err(e),
         };
-        if let Err(e) = written {
-            eframe::web_sys::console::warn_1(&format!("PdfCraft: the browser did not take the copied picture: {e:?}").into());
-            answer.refused();
+        match written {
+            Ok(_) => answer.taken(),
+            Err(e) => {
+                eframe::web_sys::console::warn_1(&format!("PdfCraft: the browser did not take the copied picture: {e:?}").into());
+                answer.refused();
+            }
         }
     });
 }

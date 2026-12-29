@@ -178,4 +178,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "No PDF was created: the browser did not let the editor read the clipboard.",
         "PDFは作成されませんでした：ブラウザーが、エディターによるクリップボードの読み取りを許可しませんでした。",
     ),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "コピーするテキスト、画像、またはコメントを選択してください"),
+    ("Copying isn't available while preparing a form", "フォームの準備中はコピーできません"),
 ];

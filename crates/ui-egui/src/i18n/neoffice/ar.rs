@@ -154,4 +154,7 @@ pub(super) const ROWS: &[(&str, &str)] = &[
         "لم يتم نسخ الصورة: لم يسمح المتصفح للمحرر بالكتابة في الحافظة.",
     ),
     ("No PDF was created: the browser did not let the editor read the clipboard.", "لم يُنشأ أي ملف PDF: لم يسمح المتصفح للمحرر بقراءة الحافظة."),
+    // Copy with nothing to copy: upstream's words (commands.rs, #8557), which its catalogs do not translate yet. Haiku, 29.12.2026.
+    ("Select text, a picture or a comment to copy", "حدِّد نصًا أو صورةً أو تعليقًا للنسخ"),
+    ("Copying isn't available while preparing a form", "النسخ غير متاح أثناء إعداد نموذج"),
 ];
